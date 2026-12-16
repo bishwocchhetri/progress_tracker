@@ -1,0 +1,9 @@
+.venv
+.pgdata
+.pg_uri
+.env
+.pytest_cache
+__pycache__
+*.pyc
+tests
+scripts/run_local_pg.py

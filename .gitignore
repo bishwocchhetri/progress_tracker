@@ -1,0 +1,26 @@
+# Python / backend
+backend/.venv/
+backend/.pgdata/
+backend/.pg_uri
+backend/.env
+backend/.pytest_cache/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Environment and local QA output
+.env
+qa-*.png
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+.git
+.gitignore
+backend/.venv
+backend/.pgdata
+backend/.pg_uri
+backend/.env
+backend/.pytest_cache
+**/__pycache__
+**/*.pyc
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.local
+qa-*.png
+*.log
+personal-progress-os.zip
