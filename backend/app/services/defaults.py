@@ -73,30 +73,11 @@ DEFAULT_FINANCE_CATEGORIES = {
 
 
 def seed_user_defaults(db: Session, user: models.User) -> None:
-    """Create editable starter tracks, skills, assessment types and finance categories."""
-    for track_data in DEFAULT_TRACKS:
-        track = models.LearningTrack(
-            user_id=user.id,
-            name=track_data["name"],
-            description=track_data["description"],
-            color=track_data["color"],
-            icon=track_data["icon"],
-            priority=track_data["priority"],
-        )
-        db.add(track)
-        db.flush()
-        for skill_name in track_data["skills"]:
-            db.add(
-                models.Skill(
-                    user_id=user.id,
-                    track_id=track.id,
-                    name=skill_name,
-                    description="",
-                    current_level=1,
-                    target_level=4,
-                )
-            )
+    """Create editable starter assessment types and finance categories.
 
+    Learning subjects and skills are intentionally NOT created: the learning
+    section starts empty and every subject, skill and topic is added by the user.
+    """
     for name in DEFAULT_ASSESSMENT_TYPES:
         db.add(models.AssessmentType(user_id=user.id, name=name))
 

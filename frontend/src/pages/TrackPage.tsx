@@ -225,7 +225,7 @@ export function TrackPage() {
           <Card>
             <SectionHeading title="Keep the two tracks balanced" />
             <p className="text-xs leading-relaxed muted">
-              Backend Engineering and Ethical Hacking both start with priority 1. Progress is measured the same way for each: average theory mastery and practical mastery across active skills. Add practical labs and coding tasks to both tracks so watching tutorials never counts as mastery.
+              Every subject starts with priority 1. Progress is measured the same way for each: average theory mastery and practical mastery across active skills. Add practical labs and coding tasks to every subject so watching tutorials never counts as mastery.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => navigate('/planner')}>Plan a task</Button>

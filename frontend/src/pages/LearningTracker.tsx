@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Archive, BookOpen, Edit3, FolderKanban, Plus, RotateCcw, Search, Shield, Trash2, Layers } from 'lucide-react'
 
@@ -23,6 +23,8 @@ const colorOptions = [
 ]
 
 const iconOptions = ['server', 'shield', 'cloud', 'code', 'database', 'terminal', 'network', 'book-open'].map((icon) => ({ label: icon, value: icon }))
+
+const subjectIdeas = ['Data Structures', 'Machine Learning', 'Cloud Engineering', 'Mathematics', 'Ethical Hacking', 'Backend Engineering', 'English', 'Finance']
 
 const trackFields: FieldDef[] = [
   { name: 'name', label: 'Track name', type: 'text', required: true, full: true, placeholder: 'e.g. Cloud Engineering' },
@@ -52,6 +54,9 @@ export function LearningTracker() {
   })
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'track' | 'skill'; id: number; title: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [quickName, setQuickName] = useState('')
+  const [quickColor, setQuickColor] = useState('#6366f1')
+  const [quickBusy, setQuickBusy] = useState(false)
 
   const { data, loading, error, refetch } = useFetch<LearningBundle>(async () => {
     const [tracks, skills] = await Promise.all([
@@ -114,16 +119,33 @@ export function LearningTracker() {
     }
   }
 
+  const createSubject = async (event: FormEvent) => {
+    event.preventDefault()
+    const name = quickName.trim()
+    if (!name) return
+    setQuickBusy(true)
+    try {
+      await api.post('/tracks', { name, description: '', color: quickColor, icon: 'book-open', priority: 1 })
+      success(`“${name}” added. Open it to add skills and topics.`)
+      setQuickName('')
+      await refetch()
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : 'Could not add the subject.')
+    } finally {
+      setQuickBusy(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Learn → Skills"
         title="Learning Tracker"
-        subtitle="Two equal-priority tracks with separate progress. Theory mastery asks “Can I explain it?”. Practical mastery asks “Can I apply it independently?”."
+        subtitle="Your own subjects, each with separate progress. Theory mastery asks “Can I explain it?”. Practical mastery asks “Can I apply it independently?”."
         actions={
           <>
             <Button variant="secondary" icon={<Layers size={15} />} onClick={() => setTrackModal({ open: true, editing: null })}>Add track</Button>
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setSkillModal({ open: true, editing: null, defaultTrackId: trackFilter !== 'all' ? Number(trackFilter) : activeTracks[0]?.id })}>Add skill</Button>
+            <Button variant="primary" icon={<Plus size={16} />} disabled={activeTracks.length === 0} title={activeTracks.length === 0 ? 'Create a subject first' : undefined} onClick={() => setSkillModal({ open: true, editing: null, defaultTrackId: trackFilter !== 'all' ? Number(trackFilter) : activeTracks[0]?.id })}>Add skill</Button>
           </>
         }
       />
@@ -136,7 +158,49 @@ export function LearningTracker() {
           <section>
             <SectionHeading title="Learning tracks" subtitle="Add, edit, archive or remove tracks. Skills are editable records, not a fixed list." />
             {tracks.length === 0 ? (
-              <EmptyState icon={<Layers size={22} />} title="No learning tracks yet" description="Create your first track, then add skills under it." action={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setTrackModal({ open: true, editing: null })}>Add track</Button>} />
+              <Card className="subject-start">
+                <div className="flex items-start gap-3">
+                  <span className="feature-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Layers size={19} /></span>
+                  <div>
+                    <h3 className="text-[15px] font-bold tracking-tight">Start with your own subject</h3>
+                    <p className="mt-1 max-w-2xl text-xs leading-relaxed muted">
+                      Nothing is predefined. Name any subject you want to learn, then add skills and topics under it at your own pace. Everything you add here is yours to edit or delete.
+                    </p>
+                  </div>
+                </div>
+                <form onSubmit={createSubject} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    className="input"
+                    placeholder="e.g. Data Structures, Machine Learning, English…"
+                    value={quickName}
+                    onChange={(event) => setQuickName(event.target.value)}
+                    aria-label="New subject name"
+                  />
+                  <Button type="submit" variant="primary" loading={quickBusy} icon={<Plus size={15} />} disabled={!quickName.trim()}>
+                    Create subject
+                  </Button>
+                </form>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">Ideas</span>
+                  {subjectIdeas.map((idea) => (
+                    <button key={idea} type="button" className="chip" onClick={() => setQuickName(idea)}>{idea}</button>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">Color</span>
+                  {colorOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`h-6 w-6 rounded-full border border-white/20 transition ${quickColor === option.value ? 'scale-110 ring-2 ring-white/70' : 'opacity-70 hover:opacity-100'}`}
+                      style={{ background: option.value }}
+                      onClick={() => setQuickColor(option.value)}
+                      aria-label={`Use ${option.label} for this subject`}
+                      title={option.label}
+                    />
+                  ))}
+                </div>
+              </Card>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {tracks.map((track) => {
@@ -197,7 +261,24 @@ export function LearningTracker() {
               }
             />
             {filteredSkills.length === 0 ? (
-              <EmptyState icon={<BookOpen size={22} />} title="No skills match these filters" description="Clear the search or add a new skill under a track." action={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setSkillModal({ open: true, editing: null, defaultTrackId: trackFilter !== 'all' ? Number(trackFilter) : undefined })}>Add skill</Button>} />
+              <EmptyState
+                icon={<BookOpen size={22} />}
+                title={
+                  activeTracks.length === 0
+                    ? 'No subjects yet'
+                    : (data?.skills.length ?? 0) === 0
+                      ? 'No skills yet'
+                      : 'No skills match these filters'
+                }
+                description={
+                  activeTracks.length === 0
+                    ? 'Create a subject above, then add skills and topics to it.'
+                    : (data?.skills.length ?? 0) === 0
+                      ? 'Add a skill under a subject to start tracking theory and practical mastery.'
+                      : 'Clear the search or add a new skill under a subject.'
+                }
+                action={activeTracks.length > 0 ? <Button variant="primary" icon={<Plus size={15} />} onClick={() => setSkillModal({ open: true, editing: null, defaultTrackId: trackFilter !== 'all' ? Number(trackFilter) : undefined })}>Add skill</Button> : undefined}
+              />
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {filteredSkills.map((skill) => (

@@ -53,7 +53,7 @@ export function SkillFormModal({
     <EntityForm
       open={open}
       title={editing ? 'Edit skill' : 'Add skill'}
-      subtitle={editing ? 'Update levels, mastery and confidence. Theory and practical mastery are separate.' : 'New skills are saved to the database. The starter list is not fixed.'}
+      subtitle={editing ? 'Update levels, mastery and confidence. Theory and practical mastery are separate.' : 'New skills are saved to the database under the subject you pick.'}
       fields={fields}
       initial={initial}
       onClose={onClose}

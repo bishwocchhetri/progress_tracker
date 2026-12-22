@@ -166,7 +166,7 @@ export function Login() {
               <p className="mt-1.5 text-sm leading-relaxed muted">
                 {mode === 'login'
                   ? 'Sign in and keep the streak alive.'
-                  : 'Your account starts with editable starter tracks, skills and categories.'}
+                  : 'Your account starts empty: create your own subjects, skills and topics as you go.'}
               </p>
             </div>
 

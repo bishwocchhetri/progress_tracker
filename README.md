@@ -15,7 +15,7 @@ A full-stack personal progress workspace for goals, daily study, learning tracks
 | Daily Planner | Date navigation, ~4h default daily study target, planned/actual minutes, task status (pending/completed/partial/missed), complete/partial/reschedule/miss/reopen actions, missed reasons, evidence, notes, study sessions, track/skill/goal links, change schedule. |
 | Weekly / Monthly / Annual Goals | Hierarchical yearly → monthly → weekly goals, parent validation, target/actual values, deadlines, progress, upcoming/overdue/completed/partial/missed/rescheduled views, archive and delete. Incomplete measurable goals are never auto-marked achieved. |
 | Missed Targets | Automatic collection of missed goals and tasks plus manual entries. Reasons, time-management flag, corrective action, new deadline, outcome. Failure patterns and suggestions are built from real missed records. |
-| Learning Tracker | Two equal-priority starter tracks (**Backend Engineering** and **Ethical Hacking**), editable/archivable/removable tracks and skills, custom tracks, separate theory mastery ("Can I explain?") and practical mastery ("Can I apply independently?"), topics, resources, revision history, skill detail pages. |
+| Learning Tracker | Your own subjects (nothing predefined), editable/archivable/removable tracks and skills, custom tracks, separate theory mastery ("Can I explain?") and practical mastery ("Can I apply independently?"), topics, resources, revision history, skill detail pages. |
 | Assessments | Labs, coding tests, SQL exercises and other editable assessment types, max marks, score, pass mark, percentage, pass/fail, time taken, mistakes, skill/project links. |
 | Projects | Projects with technologies, GitHub/docs/evidence links, milestones, project tasks, linked skills, real completion from milestones → tasks → manual fallback, automatic completion correction. |
 | Achievements | Automatic verified achievements from real outcomes, manual achievements (unverified until verified), optional gamification with XP only for verified completed activities. |
@@ -295,7 +295,7 @@ Rollback the latest migration:
 alembic downgrade -1
 ```
 
-> The migration creates all application tables: 25 model tables plus the `project_skills` association table, and Alembic's `alembic_version` table. Registration seeds editable starter data (2 tracks, 24 skills, 8 assessment types, 11 finance categories) per user; it is not hardcoded in the UI.
+> The migration creates all application tables: 25 model tables plus the `project_skills` association table, and Alembic's `alembic_version` table. Registration seeds editable assessment types (8) and finance categories (11) per user. Learning subjects, skills and topics start empty and are created by the user; nothing is hardcoded in the UI.
 
 ---
 
@@ -323,7 +323,7 @@ What the tests cover in `backend/tests/test_api.py`:
 
 1. Health endpoint, API root tagline and Swagger/OpenAPI docs
 2. Register, login, `/me`, duplicate email, bad password, logout, protected-route rejection
-3. Registration-seeded defaults (2 tracks, 24 skills, 8 assessment types, 11 finance categories)
+3. Registration-seeded defaults (8 assessment types, 11 finance categories; no learning subjects)
 4. Goal hierarchy validation and all effective statuses
 5. Daily task credit, automatic study sessions, rescheduling, auto-missed pending tasks, partial-minutes validation, dashboard math
 6. Learning tracks, skill mastery, topics, resources, revisions and assessments
@@ -554,7 +554,7 @@ ENVIRONMENT=production
 ## 11. Design and behaviour notes
 
 - **No fake data**: empty accounts show empty states and zero metrics until records exist. Demo data is explicit, labelled in the top banner and individually marked "Demo data".
-- **Editable defaults**: starter tracks, skills, assessment types and finance categories are database rows created at registration and can be edited, archived or deleted.
+- **Editable defaults**: assessment types and finance categories are database rows created at registration and can be edited or deleted. Learning subjects, skills and topics start empty and are fully user-created.
 - **Missed targets are never hidden**: overdue goals and missed tasks appear on the Missed Targets page, in dashboard counts and in analytics. Failure patterns and suggestions are derived from recorded reasons and time-management flags.
 - **Gamification is optional**: turning it off hides XP emphasis; verified achievements still record outcomes.
 - **CSV export**: use Settings or `/api/export/{entity}`; exports are scoped to the signed-in user.

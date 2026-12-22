@@ -143,7 +143,7 @@ export function Analytics() {
               </div>
 
               <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-                <ChartFrame title="Backend vs Ethical Hacking progress" subtitle="Study hours per track over time. Both tracks use the same mastery formula.">
+                <ChartFrame title="Progress by learning track" subtitle="Study hours per track over time. Every track uses the same mastery formula.">
                   {data.tracks.length ? (
                     <TrendAreaChart data={trackDaily} xKey="date" xFormatter={formatShortDate} series={trackSeries} height={280} />
                   ) : (

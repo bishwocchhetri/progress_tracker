@@ -1192,4 +1192,4 @@ def clear_all_data(current_user: models.User = Depends(get_current_user), db: Se
     current_user.demo_data_loaded = False
     seed_user_defaults(db, current_user)
     db.commit()
-    return {"message": "All records were cleared. Starter tracks, skills and categories were restored."}
+    return {"message": "All records were cleared. Assessment types and finance categories were restored."}

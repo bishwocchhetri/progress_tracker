@@ -81,12 +81,12 @@ export function Layout() {
     localStorage.setItem('ppo_sidebar_collapsed', collapsed ? '1' : '0')
   }, [collapsed])
 
-  const backendTrack = tracks?.find((t) => t.name.toLowerCase().includes('backend')) || tracks?.[0]
-  const cyberTrack =
-    tracks?.find((t) => {
-      const name = t.name.toLowerCase()
-      return name.includes('ethical') || name.includes('hacking') || name.includes('cyber') || name.includes('security')
-    }) || tracks?.[1]
+  const backendTrack = (tracks || []).find((t) => !t.archived && t.name.toLowerCase().includes('backend'))
+  const cyberTrack = (tracks || []).find((t) => {
+    if (t.archived) return false
+    const name = t.name.toLowerCase()
+    return name.includes('ethical') || name.includes('hacking') || name.includes('cyber') || name.includes('security')
+  })
 
   const groups: { label: string; items: NavItem[] }[] = [
     {
@@ -110,8 +110,8 @@ export function Layout() {
       label: 'Learn',
       items: [
         { to: '/learning', label: 'Learning Tracker', icon: GraduationCap },
-        { to: backendTrack ? `/tracks/${backendTrack.id}` : '/learning', label: 'Backend Engineering', icon: Server },
-        { to: cyberTrack ? `/tracks/${cyberTrack.id}` : '/learning', label: 'Ethical Hacking', icon: Shield },
+        ...(backendTrack ? [{ to: `/tracks/${backendTrack.id}`, label: backendTrack.name, icon: Server }] : []),
+        ...(cyberTrack ? [{ to: `/tracks/${cyberTrack.id}`, label: cyberTrack.name, icon: Shield }] : []),
         { to: '/assessments', label: 'Assessments', icon: ClipboardCheck },
         { to: '/projects', label: 'Projects', icon: FolderKanban },
         { to: '/achievements', label: 'Achievements', icon: Award },

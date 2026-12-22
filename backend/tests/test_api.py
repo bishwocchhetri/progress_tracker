@@ -28,14 +28,11 @@ def test_auth_register_login_me_and_protection(client):
     assert client.post("/api/auth/logout", headers=headers).status_code == 200
 
 
-def test_registration_seeds_editable_defaults(client, auth):
+def test_registration_starts_without_subjects(client, auth):
     headers, _ = auth
-    tracks = client.get("/api/tracks", headers=headers).json()
-    assert len(tracks) == 2
-    assert {t["name"] for t in tracks} == {"Backend Engineering", "Ethical Hacking"}
-    assert all(t["priority"] == 1 for t in tracks)
-    skills = client.get("/api/skills", headers=headers).json()
-    assert len(skills) == 24
+    # Learning starts empty: the user adds their own subjects, skills and topics.
+    assert client.get("/api/tracks", headers=headers).json() == []
+    assert client.get("/api/skills", headers=headers).json() == []
     assert len(client.get("/api/assessment-types", headers=headers).json()) == 8
     assert len(client.get("/api/finance/categories", headers=headers).json()) == 11
 
@@ -110,10 +107,8 @@ def test_goal_hierarchy_and_automatic_statuses(client, auth):
 def test_daily_tasks_sessions_and_dashboard_math(client, auth):
     headers, _ = auth
     today = date.today()
-    tracks = client.get("/api/tracks", headers=headers).json()
-    skills = client.get("/api/skills", headers=headers).json()
-    backend = tracks[0]
-    backend_skill = next(s for s in skills if s["track_id"] == backend["id"])
+    backend = client.post("/api/tracks", headers=headers, json={"name": "Backend Engineering", "color": "#6366f1"}).json()
+    backend_skill = client.post("/api/skills", headers=headers, json={"track_id": backend["id"], "name": "Python"}).json()
 
     t1 = client.post("/api/tasks", headers=headers, json={"title": "Task one", "task_date": today.isoformat(), "planned_minutes": 60, "track_id": backend["id"], "skill_id": backend_skill["id"]}).json()
     t2 = client.post("/api/tasks", headers=headers, json={"title": "Task two", "task_date": today.isoformat(), "planned_minutes": 60, "track_id": backend["id"]}).json()
@@ -159,8 +154,7 @@ def test_daily_tasks_sessions_and_dashboard_math(client, auth):
 
 def test_learning_tracker_and_assessments(client, auth):
     headers, _ = auth
-    tracks = client.get("/api/tracks", headers=headers).json()
-    track = tracks[0]
+    track = client.post("/api/tracks", headers=headers, json={"name": "GraphQL", "color": "#a78bfa"}).json()
     skill = client.post("/api/skills", headers=headers, json={"track_id": track["id"], "name": "GraphQL", "target_level": 4}).json()
     assert skill["name"] == "GraphQL"
 
@@ -412,8 +406,8 @@ def test_demo_data_dashboards_analytics_export_and_clear(client, auth):
     assert cleared.status_code == 200
     dash2 = client.get("/api/dashboard", headers=headers).json()
     assert dash2["has_data"] is False
-    assert len(client.get("/api/tracks", headers=headers).json()) == 2
-    assert len(client.get("/api/skills", headers=headers).json()) == 24
+    assert client.get("/api/tracks", headers=headers).json() == []
+    assert client.get("/api/skills", headers=headers).json() == []
     assert client.get("/api/goals", headers=headers).json() == []
 
 

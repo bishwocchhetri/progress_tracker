@@ -131,7 +131,7 @@ export function SettingsPage() {
         success(result.message || 'Demo data loaded. It is clearly labelled and can be cleared here.')
       } else {
         const result = await api.del<{ message: string }>('/demo/clear')
-        success(result.message || 'All records cleared. Starter tracks and categories restored.')
+        success(result.message || 'All records cleared.')
       }
       setConfirmAction(null)
       await refreshUser()
@@ -273,7 +273,7 @@ export function SettingsPage() {
               <Button variant="danger" icon={<Trash2 size={15} />} onClick={() => setConfirmAction('clear')}>Clear all data</Button>
             </div>
             <p className="text-[11px] leading-relaxed text-[var(--faint)]">
-              “Load demo data” fails if demo data is already loaded. “Clear all data” deletes every goal, task, session, skill, assessment, project, achievement, transaction, habit, book, milestone and review in your account. It then restores the editable starter tracks, skills, assessment types and finance categories.
+              “Load demo data” fails if demo data is already loaded. “Clear all data” deletes every goal, task, session, skill, subject, assessment, project, achievement, transaction, habit, book, milestone and review in your account. It then restores the editable assessment types and finance categories.
             </p>
           </div>
         </Card>
@@ -317,7 +317,7 @@ export function SettingsPage() {
         message={
           confirmAction === 'seed'
             ? 'This adds sample tracks, tasks, sessions, goals, assessments, projects, finance records, habits and reviews relative to today. Every page shows a “Demo data loaded” label. You can clear it later.'
-            : 'This permanently deletes every record in your account and restores starter tracks, skills, assessment types and finance categories. It cannot be undone. Export your data first if you need a copy.'
+            : 'This permanently deletes every record in your account (subjects, skills, topics, goals, tasks, sessions, projects, achievements, transactions and more). Assessment types and finance categories are restored. It cannot be undone. Export your data first if you need a copy.'
         }
         confirmLabel={confirmAction === 'seed' ? 'Load demo data' : 'Clear all data'}
         danger={confirmAction === 'clear'}
