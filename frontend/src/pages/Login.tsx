@@ -5,15 +5,21 @@ import {
   BarChart3,
   CheckCircle2,
   ClipboardCheck,
+  Clock3,
+  Flame,
   FolderKanban,
   GraduationCap,
   LockKeyhole,
   ShieldCheck,
+  Sparkles,
   Target,
+  Timer,
   Wallet,
 } from 'lucide-react'
 
 import { useAuth } from '../lib/auth'
+import { LiveClock } from '../components/LiveClock'
+import { Motivation } from '../components/Motivation'
 import { Button } from '../components/ui'
 
 const features = [
@@ -23,6 +29,12 @@ const features = [
   { icon: FolderKanban, title: 'Projects and evidence', text: 'Milestones, tasks, GitHub links and documentation.' },
   { icon: Wallet, title: 'Finance in INR', text: 'Income, expenses, budgets, savings and net worth.' },
   { icon: BarChart3, title: 'Analytics from real records', text: 'Study hours, track progress, targets and savings trends.' },
+]
+
+const highlights = [
+  { icon: Timer, label: 'Focus timer', value: '25 / 50 / 5 min' },
+  { icon: Flame, label: 'Streak tracking', value: 'Daily consistency' },
+  { icon: Clock3, label: 'Live time', value: 'Always on' },
 ]
 
 export function Login() {
@@ -63,32 +75,47 @@ export function Login() {
   }
 
   return (
-    <div className="relative min-h-dvh overflow-hidden">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-indigo-500/15 blur-[120px]" />
-        <div className="absolute -bottom-48 right-[-120px] h-[560px] w-[560px] rounded-full bg-teal-400/10 blur-[130px]" />
-      </div>
+    <div className="login-shell relative min-h-dvh overflow-hidden">
+      <div className="login-grid-decor pointer-events-none absolute inset-0" aria-hidden="true" />
 
-      <div className="relative mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-5 py-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-10">
+      <div className="relative mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-5 py-10 lg:grid-cols-[1.12fr_0.88fr] lg:px-10">
         <div className="hidden lg:block">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Your personal operating system
-          </div>
-          <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.04] tracking-[-0.045em] xl:text-6xl">
-            Learn. Build. Practise.{' '}
-            <span className="bg-gradient-to-r from-[#9aa5ff] via-[#7fded4] to-[#f5c66d] bg-clip-text text-transparent">Improve.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--muted)]">
-            One calm workspace for your goals, daily study, backend engineering, ethical hacking, assessments, projects, achievements and money — measured from real records, not guesses.
-          </p>
+          <div className="login-hero-anim">
+            <div className="mb-7 flex items-center gap-3">
+              <div className="brand-mark h-12 w-12 text-xl" aria-hidden="true">
+                <span>P</span>
+              </div>
+              <div>
+                <p className="text-base font-extrabold tracking-tight">Progress Tracker</p>
+                <p className="text-[10px] font-bold tracking-[0.18em] text-[var(--faint)]">PERSONAL PROGRESS OS</p>
+              </div>
+              <span className="ml-2 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+                <span className="clock-live-dot" />
+                <LiveClock variant="inline" className="text-[11px]" />
+              </span>
+            </div>
 
-          <div className="mt-9 grid max-w-2xl gap-3 sm:grid-cols-2">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+              <Sparkles size={13} className="text-amber-300" />
+              Your personal operating system
+            </div>
+            <h1 className="max-w-2xl text-5xl font-extrabold leading-[1.03] tracking-[-0.045em] xl:text-[64px]">
+              Learn. Build. Practise.{' '}
+              <span className="text-gradient-animated">Improve.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--muted)]">
+              One calm, motivating workspace for your goals, daily study, backend engineering, ethical hacking, assessments, projects, achievements and money — measured from real records, not guesses.
+            </p>
+
+            <Motivation className="mt-7 max-w-xl" />
+          </div>
+
+          <div className="feature-grid mt-8 grid max-w-2xl gap-3 sm:grid-cols-2">
             {features.map((feature) => {
               const Icon = feature.icon
               return (
-                <div key={feature.title} className="card-soft flex items-start gap-3 p-4">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[#b8c0ff]">
+                <div key={feature.title} className="feature-tile card-soft flex items-start gap-3 p-4">
+                  <div className="feature-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                     <Icon size={17} />
                   </div>
                   <div>
@@ -107,26 +134,43 @@ export function Login() {
           </div>
         </div>
 
-        <div className="mx-auto w-full max-w-md">
+        <div className="mx-auto w-full max-w-md login-card-anim">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6d7cff] to-[#22c7b8] text-xl font-extrabold text-white">M</div>
+            <div className="brand-mark h-11 w-11 text-lg" aria-hidden="true"><span>P</span></div>
             <div>
-              <p className="text-base font-extrabold tracking-tight">Personal Progress OS</p>
+              <p className="text-base font-extrabold tracking-tight">Progress Tracker</p>
               <p className="text-[10px] font-bold tracking-[0.16em] text-[var(--faint)]">LEARN. BUILD. PRACTISE. IMPROVE.</p>
             </div>
           </div>
 
-          <div className="card overflow-hidden p-0">
-            <div className="border-b border-[var(--border)] p-6 pb-5">
+          <div className="card auth-card overflow-hidden p-0">
+            <div className="auth-glow" aria-hidden="true" />
+            <div className="relative border-b border-[var(--border)] p-6 pb-5">
+              <div className="auth-mode-tabs mb-5">
+                <button
+                  type="button"
+                  className={`auth-mode-tab ${mode === 'login' ? 'active' : ''}`}
+                  onClick={() => { setMode('login'); setError(null) }}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className={`auth-mode-tab ${mode === 'register' ? 'active' : ''}`}
+                  onClick={() => { setMode('register'); setError(null) }}
+                >
+                  Create account
+                </button>
+              </div>
               <h2 className="text-2xl font-extrabold tracking-tight">{mode === 'login' ? 'Welcome back' : 'Create your workspace'}</h2>
               <p className="mt-1.5 text-sm leading-relaxed muted">
                 {mode === 'login'
-                  ? 'Sign in to continue your progress.'
+                  ? 'Sign in and keep the streak alive.'
                   : 'Your account starts with editable starter tracks, skills and categories.'}
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmit} className="relative space-y-4 p-6">
               {error && (
                 <div className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200">
                   {error}
@@ -134,7 +178,7 @@ export function Login() {
               )}
 
               {mode === 'register' && (
-                <div>
+                <div className="field-anim">
                   <label className="label" htmlFor="full-name">Full name</label>
                   <input
                     id="full-name"
@@ -196,11 +240,24 @@ export function Login() {
               </p>
             </form>
 
-            <div className="border-t border-[var(--border)] bg-black/15 px-6 py-4">
+            <div className="relative border-t border-[var(--border)] bg-black/15 px-6 py-4">
               <p className="text-[11.5px] leading-relaxed text-[var(--faint)]">
                 After sign-up, open <span className="font-semibold text-soft">Settings → Demo data</span> if you want a clearly labelled sample workspace to explore. Clear it any time before adding your own records.
               </p>
             </div>
+          </div>
+
+          <div className="login-highlights mt-4 grid grid-cols-3 gap-2">
+            {highlights.map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.label} className="rounded-xl border border-[var(--border)] bg-white/[0.025] px-3 py-2.5 text-center">
+                  <Icon size={15} className="mx-auto text-[#b8c0ff]" />
+                  <p className="mt-1.5 text-[10.5px] font-bold">{item.value}</p>
+                  <p className="text-[9.5px] uppercase tracking-[0.1em] text-[var(--faint)]">{item.label}</p>
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

@@ -26,8 +26,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { FocusTimerPanel, FocusTimerPill } from './FocusTimer'
+import { LiveClock } from './LiveClock'
 import { useAuth } from '../lib/auth'
-import { formatDate, initials, todayISO } from '../lib/format'
+import { initials } from '../lib/format'
 import { useFetch } from '../lib/hooks'
 import { api } from '../lib/api'
 import type { Track } from '../lib/types'
@@ -42,16 +44,11 @@ interface NavItem {
 function BrandMark({ size = 36 }: { size?: number }) {
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-xl font-extrabold text-white shadow-lg"
-      style={{
-        width: size,
-        height: size,
-        background: 'linear-gradient(135deg, #6d7cff, #22c7b8)',
-        fontSize: size * 0.44,
-        letterSpacing: '-0.05em',
-      }}
+      className="brand-mark shrink-0"
+      style={{ width: size, height: size, fontSize: size * 0.44 }}
+      aria-hidden="true"
     >
-      M
+      <span>P</span>
     </div>
   )
 }
@@ -62,12 +59,23 @@ export function Layout() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('ppo_sidebar_collapsed') === '1')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [timerOpen, setTimerOpen] = useState(false)
 
   const { data: tracks } = useFetch(() => api.get<Track[]>('/tracks'), [])
 
   useEffect(() => {
     setMobileOpen(false)
+    setTimerOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!timerOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTimerOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [timerOpen])
 
   useEffect(() => {
     localStorage.setItem('ppo_sidebar_collapsed', collapsed ? '1' : '0')
@@ -132,7 +140,7 @@ export function Layout() {
         <div className="flex min-h-[66px] items-center gap-3 border-b border-[var(--border)] px-4">
           <BrandMark />
           <div className="brand-text min-w-0 flex-1">
-            <p className="truncate text-[13.5px] font-extrabold tracking-tight">Personal Progress OS</p>
+            <p className="truncate text-[13.5px] font-extrabold tracking-tight">Progress Tracker</p>
             <p className="truncate text-[9.5px] font-bold tracking-[0.15em] text-[var(--faint)]">LEARN. BUILD. PRACTISE.</p>
           </div>
           <button className="btn btn-ghost btn-icon mobile-close-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu">
@@ -164,6 +172,10 @@ export function Layout() {
         </nav>
 
         <div className="border-t border-[var(--border)] p-3">
+          <div className="sidebar-quote desktop-sidebar-footer mb-2 rounded-xl border border-[var(--border)] bg-black/20 p-3">
+            <p className="text-[11px] font-semibold leading-snug text-[var(--text-soft)]">“Small daily improvements compound.”</p>
+            <p className="mt-1 text-[10px] text-[var(--faint)]">Show up again tomorrow.</p>
+          </div>
           <button
             className="btn btn-ghost desktop-collapse-btn w-full justify-start px-3"
             onClick={() => setCollapsed((value) => !value)}
@@ -186,13 +198,12 @@ export function Layout() {
           </button>
           <div className="min-w-0 flex-1">
             <p className="hidden truncate text-[11px] font-semibold uppercase tracking-[0.13em] text-[var(--faint)] sm:block">
-              Personal Progress OS <span className="mx-1.5 opacity-40">/</span> LEARN. BUILD. PRACTISE. IMPROVE.
+              Progress Tracker <span className="mx-1.5 opacity-40">/</span> LEARN. BUILD. PRACTISE. IMPROVE.
             </p>
-            <p className="truncate text-sm font-semibold sm:hidden">Personal Progress OS</p>
+            <p className="truncate text-sm font-semibold sm:hidden">Progress Tracker</p>
           </div>
-          <div className="hidden items-center gap-3 md:flex">
-            <span className="text-xs muted">{formatDate(todayISO(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span>
-          </div>
+          <LiveClock className="hidden xl:inline-flex" />
+          <FocusTimerPill onClick={() => setTimerOpen((value) => !value)} open={timerOpen} />
           {user?.demo_data_loaded && (
             <span className="badge badge-amber hidden sm:inline-flex">Demo data loaded</span>
           )}
@@ -200,7 +211,7 @@ export function Layout() {
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[11px] font-bold text-[#c7ceff]">
               {initials(user?.full_name, user?.email)}
             </div>
-            <div className="hidden max-w-[150px] sm:block">
+            <div className="hidden max-w-[150px] lg:block">
               <p className="truncate text-[12px] font-semibold leading-tight">{user?.full_name || 'My account'}</p>
               <p className="truncate text-[10px] leading-tight text-[var(--faint)]">{user?.email}</p>
             </div>
@@ -209,6 +220,21 @@ export function Layout() {
             <LogOut size={17} />
           </button>
         </header>
+
+        {timerOpen && (
+          <>
+            <div className="timer-popover-backdrop" onClick={() => setTimerOpen(false)} />
+            <div className="timer-popover" role="dialog" aria-label="Focus timer">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-sm font-bold tracking-tight">Focus Timer</p>
+                <button className="btn btn-ghost btn-icon" onClick={() => setTimerOpen(false)} aria-label="Close timer">
+                  <X size={16} />
+                </button>
+              </div>
+              <FocusTimerPanel compact />
+            </div>
+          </>
+        )}
 
         {user?.demo_data_loaded && (
           <div className="border-b border-amber-400/20 bg-amber-400/[0.07] px-4 py-2 text-center text-[11.5px] text-amber-200">
@@ -219,7 +245,9 @@ export function Layout() {
         )}
 
         <main className="page">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

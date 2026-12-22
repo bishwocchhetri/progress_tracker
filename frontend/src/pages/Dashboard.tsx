@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -25,7 +26,12 @@ import { formatCurrency, formatDate, formatMinutes, formatPercent, greeting, sta
 import { useFetch } from '../lib/hooks'
 import type { DashboardData } from '../lib/types'
 import { BarSeriesChart, ChartFrame } from '../components/Charts'
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, ProgressBar, SectionHeading, StatCard } from '../components/ui'
+import { CountUp } from '../components/CountUp'
+import { FocusTimerCard } from '../components/FocusTimer'
+import { LiveClock } from '../components/LiveClock'
+import { Motivation } from '../components/Motivation'
+import { StudyTracker } from '../components/StudyTracker'
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressBar, SectionHeading, StatCard } from '../components/ui'
 
 function levelRoute(level: string) {
   if (level === 'yearly') return '/annual'
@@ -38,12 +44,19 @@ export function Dashboard() {
   const navigate = useNavigate()
   const { data, loading, error, refetch } = useFetch(() => api.get<DashboardData>('/dashboard'), [])
 
+  useEffect(() => {
+    const onSessionLogged = () => void refetch()
+    window.addEventListener('ppo:session-logged', onSessionLogged)
+    return () => window.removeEventListener('ppo:session-logged', onSessionLogged)
+  }, [refetch])
+
   if (loading) return <LoadingState cards={4} rows={3} label="Loading dashboard" />
   if (error) return <ErrorState message={error} onRetry={refetch} />
   if (!data) return null
 
   const today = data.today
   const targetMinutes = data.daily_target_hours * 60
+  const firstName = (user?.full_name || 'there').split(' ')[0]
   const weekTrackData = data.tracks.map((track) => {
     const found = data.week.track_minutes.find((item) => item.track_id === track.id)
     return { name: track.name, minutes: found?.minutes || 0 }
@@ -51,17 +64,70 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow={formatDate(data.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        title={`${greeting()}, ${(user?.full_name || 'there').split(' ')[0]}`}
-        subtitle="Here is your real progress for today, this week and this month. Every number below comes from records you save."
-        actions={
-          <>
-            <Button variant="secondary" icon={<CalendarCheck size={15} />} onClick={() => navigate('/planner')}>Open planner</Button>
-            <Button variant="primary" icon={<Target size={15} />} onClick={() => navigate('/weekly')}>Add a goal</Button>
-          </>
-        }
-      />
+      <section className="hero-panel p-0">
+        <div className="hero-inner grid gap-6 p-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:p-8">
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">
+                <Sparkles size={12} />
+                {formatDate(data.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              </Badge>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 px-3 py-1">
+                <LiveClock variant="inline" />
+              </span>
+            </div>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.035em] sm:text-4xl">
+              {greeting()}, {firstName}
+              <span className="text-gradient-animated">.</span>
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed muted">
+              Every number on this page comes from records you save. Protect your focus, finish one honest block at a time, and let the streak grow.
+            </p>
+            <Motivation className="mt-5 max-w-xl" />
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button variant="primary" icon={<CalendarCheck size={15} />} onClick={() => navigate('/planner')}>
+                Open planner
+              </Button>
+              <Button variant="secondary" icon={<Target size={15} />} onClick={() => navigate('/weekly')}>
+                Add a goal
+              </Button>
+            </div>
+          </div>
+
+          <div className="hero-snapshot relative z-10">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="eyebrow">Today&apos;s achievement</p>
+                <p className="mt-1 text-sm font-semibold">
+                  {today.total ? `${today.completed} of ${today.total} tasks complete` : 'No tasks planned yet'}
+                </p>
+                <p className="mt-1 text-xs muted">
+                  {today.total ? `${today.remaining} still need attention today.` : 'Add your first task in the planner.'}
+                </p>
+              </div>
+              <div className="ring ring-xl" style={{ ['--p' as string]: today.achievement_percentage ?? 0 }}>
+                <div className="ring-inner">
+                  {today.achievement_percentage === null ? '—' : `${Math.round(today.achievement_percentage)}%`}
+                </div>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              <div className="hero-mini">
+                <span className="hero-mini-label">Focused</span>
+                <span className="hero-mini-value">{today.actual_hours}h</span>
+              </div>
+              <div className="hero-mini">
+                <span className="hero-mini-label">Target</span>
+                <span className="hero-mini-value">{data.daily_target_hours}h</span>
+              </div>
+              <div className="hero-mini">
+                <span className="hero-mini-label">Streak</span>
+                <span className="hero-mini-value text-amber-300">{data.streak_days}d</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {!data.has_data && (
         <Card className="hero-panel border-0 p-0">
@@ -104,7 +170,7 @@ export function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Today's achievement"
-          value={formatPercent(today.achievement_percentage)}
+          value={today.achievement_percentage === null ? '—' : <CountUp to={today.achievement_percentage} suffix="%" />}
           hint={`${today.completed} complete · ${today.partial} partial · ${today.total} planned`}
           icon={<CheckCircle2 size={19} />}
           tone="green"
@@ -112,7 +178,7 @@ export function Dashboard() {
         />
         <StatCard
           label="Study time today"
-          value={`${today.actual_hours}h`}
+          value={<CountUp to={today.actual_hours} decimals={1} suffix="h" />}
           hint={`Planned ${today.planned_hours}h · Daily target ${data.daily_target_hours}h`}
           icon={<Clock3 size={19} />}
           tone="accent"
@@ -120,7 +186,7 @@ export function Dashboard() {
         />
         <StatCard
           label="Weekly achievement rate"
-          value={formatPercent(data.week.achievement_rate)}
+          value={data.week.achievement_rate === null ? '—' : <CountUp to={data.week.achievement_rate} suffix="%" />}
           hint={data.week.goal_count ? `${data.week.achieved_goals} of ${data.week.goal_count} weekly targets achieved` : 'No weekly goals overlap this week'}
           icon={<Target size={19} />}
           tone="teal"
@@ -128,7 +194,7 @@ export function Dashboard() {
         />
         <StatCard
           label="This month's savings"
-          value={formatCurrency(data.month.finance.savings, user?.currency)}
+          value={<CountUp to={data.month.finance.savings} format={(value) => formatCurrency(value, user?.currency)} />}
           hint={
             data.month.finance.transaction_count
               ? `Income ${formatCurrency(data.month.finance.income, user?.currency)} · Expenses ${formatCurrency(data.month.finance.expenses, user?.currency)}`
@@ -142,14 +208,14 @@ export function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Study streak"
-          value={`${data.streak_days} ${data.streak_days === 1 ? 'day' : 'days'}`}
+          value={<CountUp to={data.streak_days} suffix={data.streak_days === 1 ? ' day' : ' days'} />}
           hint="Consecutive days with a logged study session"
           icon={<Flame size={19} />}
           tone="amber"
         />
         <StatCard
           label="Study consistency (30 days)"
-          value={formatPercent(data.study_consistency_30d)}
+          value={data.study_consistency_30d === null ? '—' : <CountUp to={data.study_consistency_30d} suffix="%" />}
           hint={`Days meeting the ${data.daily_target_hours}h target, over planned study days`}
           icon={<TrendingUp size={19} />}
           tone="violet"
@@ -169,11 +235,16 @@ export function Dashboard() {
         />
         <StatCard
           label="Missed targets"
-          value={data.missed_target_count}
+          value={<CountUp to={data.missed_target_count} />}
           hint={data.overdue_goals.length ? `${data.overdue_goals.length} overdue goals need a review` : 'Nothing hidden. Review misses with a corrective action.'}
           icon={<AlertTriangle size={19} />}
           tone={data.missed_target_count ? 'rose' : 'neutral'}
         />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+        <StudyTracker />
+        <FocusTimerCard />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
@@ -185,7 +256,7 @@ export function Dashboard() {
               action={<Button size="sm" variant="secondary" onClick={() => navigate('/planner')}>Open planner <ArrowRight size={14} /></Button>}
             />
             <div className="grid gap-5 md:grid-cols-[auto_1fr] md:items-center">
-              <div className="ring mx-auto md:mx-0" style={{ ['--p' as string]: today.achievement_percentage ?? 0 }}>
+              <div className="ring ring-pulse mx-auto md:mx-0" style={{ ['--p' as string]: today.achievement_percentage ?? 0 }}>
                 <div className="ring-inner">{formatPercent(today.achievement_percentage)}</div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -219,7 +290,7 @@ export function Dashboard() {
               <BarSeriesChart
                 data={weekTrackData}
                 xKey="name"
-                series={[{ key: 'minutes', name: 'Minutes', color: '#6d7cff' }]}
+                series={[{ key: 'minutes', name: 'Minutes', color: '#7c8cff' }]}
                 horizontal
                 height={Math.max(170, data.tracks.length * 58)}
               />
@@ -245,7 +316,7 @@ export function Dashboard() {
                   <button
                     key={item.label}
                     onClick={() => navigate(item.to)}
-                    className="group flex items-start gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-3.5 text-left transition hover:border-[var(--border-strong)] hover:bg-white/[0.035]"
+                    className="quick-action group flex items-start gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-3.5 text-left"
                   >
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.color}`}><Icon size={17} /></span>
                     <span>
@@ -272,7 +343,7 @@ export function Dashboard() {
                   <button
                     key={track.id}
                     onClick={() => navigate(`/tracks/${track.id}`)}
-                    className="block w-full rounded-xl border border-[var(--border)] bg-black/20 p-4 text-left transition hover:border-[var(--border-strong)] hover:bg-white/[0.03]"
+                    className="track-row block w-full rounded-xl border border-[var(--border)] bg-black/20 p-4 text-left"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
@@ -311,7 +382,7 @@ export function Dashboard() {
                   <button
                     key={goal.id}
                     onClick={() => navigate(levelRoute(goal.level))}
-                    className="flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-3 text-left transition hover:border-[var(--border-strong)]"
+                    className="track-row flex w-full items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-3 text-left"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-[12.5px] font-semibold">{goal.title}</p>
