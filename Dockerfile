@@ -29,5 +29,6 @@ COPY --from=frontend-build /src/frontend/dist /frontend/dist
 
 EXPOSE 8000
 
-# Apply migrations, then start the API on the port provided by the platform (Render sets $PORT).
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Optionally create the target database (ENSURE_DATABASE=1), apply migrations, then start the API
+# on the port provided by the platform (Render sets $PORT).
+CMD ["sh", "-c", "python scripts/ensure_database.py && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
