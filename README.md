@@ -1,8 +1,10 @@
-# Personal Progress OS
+# Progress OS (Academic Edition)
 
-**LEARN. BUILD. PRACTISE. IMPROVE.**
+*Personal Progress OS — LEARN. BUILD. PRACTISE. IMPROVE.*
 
-A full-stack personal progress workspace for goals, daily study, learning tracks, assessments, projects, achievements, finance (INR), reviews, analytics and personal development. Every number is calculated from records you save. The app never invents progress or financial data. Demo data is optional, clearly labelled, and removable.
+A full-stack personal progress workspace for goals, daily study, learning tracks, assessments, projects, achievements, finance (INR), reviews, analytics and personal development. Every number is calculated from records you save. The app never invents progress or financial data. Sample data is optional, clearly labelled, and removable.
+
+> **Academic Edition:** the interface follows a *Scholarly Paper* design concept — warm archival paper, deep ink typography, Oxford navy accents, numbered navigation and hairline rules — designed for clarity, accessibility and presentation in a Master's thesis or portfolio review.
 
 ---
 
@@ -25,6 +27,19 @@ A full-stack personal progress workspace for goals, daily study, learning tracks
 | Settings | Study schedule (daily hours and planned study days), module toggles, gamification toggle, demo data load/clear, CSV exports. |
 | Exports | CSV export for goals, tasks, sessions, skills, assessments, projects, transactions, achievements, reviews, missed targets, books and habits. |
 | UI states | Loading, empty, error and success states; responsive desktop sidebar and mobile drawer; keyboard-friendly modal forms; confirmation dialogs for destructive actions. |
+
+### 1.1 Design concept — Scholarly Paper (Academic Edition)
+
+The Academic Edition replaces decorative motion with a quiet, typographic system suited to academic evaluation and demonstration:
+
+| Principle | Implementation |
+| --- | --- |
+| **Legibility first** | Warm ivory canvas (`#f6f4ee`), white paper sheets, deep ink text (`#1d252e`), hairline rules; no aurora gradients, glows, striped bars or floating cards. |
+| **Typographic hierarchy** | Instrument Serif for display titles and epigraphs, IBM Plex Sans for interface text, IBM Plex Mono with tabular numerals for measured values. |
+| **Numbered index** | Sidebar organised as a four-part index (`I. Overview`, `II. Plan`, `III. Study`, `IV. Life & Record`); every route and feature remains accessible. |
+| **Evidence-led layout** | Dashboard reads as a daily ledger: a masthead, four primary measures, one ruled row of secondary measures, then focused study, timer and record sections. |
+| **Restrained colour** | Oxford navy for primary actions and data, archival green, ochre and burgundy for semantic states; all chart series use the same muted academic palette. |
+| **Reduced motion** | Only brief opacity/transition changes remain; `prefers-reduced-motion` is respected. |
 
 ---
 

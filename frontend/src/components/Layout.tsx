@@ -41,11 +41,11 @@ interface NavItem {
   end?: boolean
 }
 
-function BrandMark({ size = 36 }: { size?: number }) {
+function BrandMark({ size = 34 }: { size?: number }) {
   return (
     <div
       className="brand-mark shrink-0"
-      style={{ width: size, height: size, fontSize: size * 0.44 }}
+      style={{ width: size, height: size, fontSize: size * 0.58 }}
       aria-hidden="true"
     >
       <span>P</span>
@@ -90,14 +90,14 @@ export function Layout() {
 
   const groups: { label: string; items: NavItem[] }[] = [
     {
-      label: 'Overview',
+      label: 'I. Overview',
       items: [
         { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/analytics', label: 'Analytics', icon: BarChart3 },
       ],
     },
     {
-      label: 'Plan',
+      label: 'II. Plan',
       items: [
         { to: '/planner', label: 'Daily Planner', icon: CalendarCheck },
         { to: '/weekly', label: 'Weekly Goals', icon: Target },
@@ -107,7 +107,7 @@ export function Layout() {
       ],
     },
     {
-      label: 'Learn',
+      label: 'III. Study',
       items: [
         { to: '/learning', label: 'Learning Tracker', icon: GraduationCap },
         ...(backendTrack ? [{ to: `/tracks/${backendTrack.id}`, label: backendTrack.name, icon: Server }] : []),
@@ -118,7 +118,7 @@ export function Layout() {
       ],
     },
     {
-      label: 'Life',
+      label: 'IV. Life & Record',
       items: [
         { to: '/finance', label: 'Finance', icon: Wallet },
         { to: '/reviews', label: 'Reviews', icon: NotebookPen },
@@ -128,6 +128,11 @@ export function Layout() {
     },
   ]
 
+  const allItems = groups.flatMap((group) => group.items)
+  const currentSection =
+    allItems.find((item) => (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)))?.label ||
+    'Workspace'
+
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
@@ -135,20 +140,20 @@ export function Layout() {
 
   return (
     <div className="app-shell">
-      {mobileOpen && <div className="mobile-overlay fixed inset-0 z-40 bg-black/65 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <div className="mobile-overlay fixed inset-0 z-40 bg-black/65" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
-        <div className="flex min-h-[66px] items-center gap-3 border-b border-[var(--border)] px-4">
+        <div className="flex min-h-[60px] items-center gap-3 border-b border-[var(--rule)] px-4">
           <BrandMark />
           <div className="brand-text min-w-0 flex-1">
-            <p className="truncate text-[13.5px] font-extrabold tracking-tight">Progress Tracker</p>
-            <p className="truncate text-[9.5px] font-bold tracking-[0.15em] text-[var(--faint)]">LEARN. BUILD. PRACTISE.</p>
+            <p className="truncate text-[14px] font-semibold tracking-tight">Progress OS</p>
+            <p className="truncate text-[9px] font-semibold tracking-[0.18em] text-[var(--faint)]">ACADEMIC EDITION</p>
           </div>
           <button className="btn btn-ghost btn-icon mobile-close-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu">
             <X size={18} />
           </button>
         </div>
 
-        <nav className="sidebar-scroll">
+        <nav className="sidebar-scroll" aria-label="Main navigation">
           {groups.map((group) => (
             <div key={group.label}>
               <p className="nav-group-label">{group.label}</p>
@@ -162,7 +167,7 @@ export function Layout() {
                     className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                     title={collapsed ? item.label : undefined}
                   >
-                    <Icon size={17} strokeWidth={2} />
+                    <Icon size={16} strokeWidth={1.8} />
                     <span className="nav-label truncate">{item.label}</span>
                   </NavLink>
                 )
@@ -171,22 +176,19 @@ export function Layout() {
           ))}
         </nav>
 
-        <div className="border-t border-[var(--border)] p-3">
-          <div className="sidebar-quote desktop-sidebar-footer mb-2 rounded-xl border border-[var(--border)] bg-black/20 p-3">
-            <p className="text-[11px] font-semibold leading-snug text-[var(--text-soft)]">“Small daily improvements compound.”</p>
-            <p className="mt-1 text-[10px] text-[var(--faint)]">Show up again tomorrow.</p>
-          </div>
+        <div className="border-t border-[var(--rule)] p-3">
           <button
             className="btn btn-ghost desktop-collapse-btn w-full justify-start px-3"
             onClick={() => setCollapsed((value) => !value)}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand index' : 'Collapse index'}
           >
-            {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
-            <span className="sidebar-footer-text text-xs">Collapse sidebar</span>
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            <span className="sidebar-footer-text text-xs">Collapse index</span>
           </button>
           <div className="desktop-sidebar-footer mt-1 items-center gap-2 px-3 py-2">
-            <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span className="sidebar-footer-text text-[10.5px] text-[var(--faint)]">Personal workspace · v1.0</span>
+            <span className="sidebar-footer-text text-[10px] tracking-[0.06em] text-[var(--faint)]">
+              Measured from saved records · v1.0
+            </span>
           </div>
         </div>
       </aside>
@@ -197,18 +199,19 @@ export function Layout() {
             <Menu size={19} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="hidden truncate text-[11px] font-semibold uppercase tracking-[0.13em] text-[var(--faint)] sm:block">
-              Progress Tracker <span className="mx-1.5 opacity-40">/</span> LEARN. BUILD. PRACTISE. IMPROVE.
+            <p className="hidden truncate text-[10.5px] font-semibold uppercase tracking-[0.15em] text-[var(--faint)] sm:block">
+              Progress OS <span className="mx-1.5 text-[var(--rule-strong)]">/</span>{' '}
+              <span className="text-[var(--text-soft)]">{currentSection}</span>
             </p>
-            <p className="truncate text-sm font-semibold sm:hidden">Progress Tracker</p>
+            <p className="truncate text-[13px] font-semibold sm:hidden">Progress OS · {currentSection}</p>
           </div>
           <LiveClock className="hidden xl:inline-flex" />
           <FocusTimerPill onClick={() => setTimerOpen((value) => !value)} open={timerOpen} />
           {user?.demo_data_loaded && (
-            <span className="badge badge-amber hidden sm:inline-flex">Demo data loaded</span>
+            <span className="badge badge-amber hidden sm:inline-flex">Demo data</span>
           )}
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white/[0.03] py-1 pl-1 pr-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[11px] font-bold text-[#c7ceff]">
+          <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--rule)] bg-[var(--paper-2)] py-1 pl-1 pr-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-soft)] text-[10.5px] font-semibold text-[var(--accent)]">
               {initials(user?.full_name, user?.email)}
             </div>
             <div className="hidden max-w-[150px] lg:block">
@@ -217,7 +220,7 @@ export function Layout() {
             </div>
           </div>
           <button className="btn btn-ghost btn-icon" onClick={handleLogout} aria-label="Log out" title="Log out">
-            <LogOut size={17} />
+            <LogOut size={16} />
           </button>
         </header>
 
@@ -226,7 +229,7 @@ export function Layout() {
             <div className="timer-popover-backdrop" onClick={() => setTimerOpen(false)} />
             <div className="timer-popover" role="dialog" aria-label="Focus timer">
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-bold tracking-tight">Focus Timer</p>
+                <p className="section-title">Focus Timer</p>
                 <button className="btn btn-ghost btn-icon" onClick={() => setTimerOpen(false)} aria-label="Close timer">
                   <X size={16} />
                 </button>
@@ -237,10 +240,10 @@ export function Layout() {
         )}
 
         {user?.demo_data_loaded && (
-          <div className="border-b border-amber-400/20 bg-amber-400/[0.07] px-4 py-2 text-center text-[11.5px] text-amber-200">
-            Demo data is loaded so every screen has real records to show.{' '}
-            <NavLink to="/settings" className="font-semibold underline underline-offset-2">Clear it in Settings</NavLink>{' '}
-            before using the app for your own progress.
+          <div className="border-b border-[var(--amber-border)] bg-[var(--amber-soft)] px-4 py-2 text-center text-[11.5px] text-[var(--amber)]">
+            Sample records are loaded so every screen has real data to display.{' '}
+            <NavLink to="/settings" className="font-semibold underline underline-offset-2">Clear them in Settings</NavLink>{' '}
+            before recording your own progress.
           </div>
         )}
 

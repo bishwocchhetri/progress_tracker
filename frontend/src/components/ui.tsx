@@ -177,23 +177,23 @@ export function StatCard({
   className?: string
 }) {
   const iconTone: Record<string, string> = {
-    accent: 'bg-[rgba(109,124,255,0.14)] text-[#b8c0ff]',
-    teal: 'bg-[rgba(34,199,184,0.13)] text-[#7fe6dc]',
-    amber: 'bg-[rgba(245,184,75,0.13)] text-[#fbd38d]',
-    rose: 'bg-[rgba(251,113,133,0.13)] text-[#fda4af]',
-    green: 'bg-[rgba(52,211,153,0.13)] text-[#86efc8]',
-    violet: 'bg-[rgba(167,139,250,0.13)] text-[#c4b5fd]',
-    neutral: 'bg-white/5 text-[var(--text-soft)]',
+    accent: 'icon-accent',
+    teal: 'icon-teal',
+    amber: 'icon-amber',
+    rose: 'icon-rose',
+    green: 'icon-green',
+    violet: 'icon-violet',
+    neutral: 'icon-neutral',
   }
   return (
     <Card className={`card-hover ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.09em] text-[var(--faint)]">{label}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--faint)]">{label}</p>
           <div className="kpi-value mt-2">{value}</div>
           {hint && <div className="mt-1.5 text-xs leading-snug muted">{hint}</div>}
         </div>
-        {icon && <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone[tone] || iconTone.neutral}`}>{icon}</div>}
+        {icon && <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${iconTone[tone] || iconTone.neutral}`}>{icon}</div>}
       </div>
       {progress !== undefined && <ProgressBar value={progress} tone={tone === 'rose' ? 'rose' : tone === 'amber' ? 'amber' : tone === 'green' ? 'green' : ''} className="mt-4" />}
     </Card>
@@ -203,10 +203,10 @@ export function StatCard({
 export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return (
     <div className="empty-state">
-      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/5 text-[var(--muted)]">
-        {icon || <Inbox size={22} />}
+      <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--paper-3)] text-[var(--muted)]">
+        {icon || <Inbox size={20} />}
       </div>
-      <h3 className="text-base font-semibold">{title}</h3>
+      <h3 className="section-title">{title}</h3>
       {description && <p className="max-w-md text-sm leading-relaxed muted">{description}</p>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -261,7 +261,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { key: T; label: string; count?: number }[]; active: T; onChange: (key: T) => void }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--border)] bg-black/20 p-1">
+    <div className="flex flex-wrap gap-1 rounded-[var(--radius-sm)] border border-[var(--rule)] bg-[var(--paper-3)] p-1">
       {tabs.map((tab) => (
         <button key={tab.key} className={`tab-btn ${active === tab.key ? 'active' : ''}`} onClick={() => onChange(tab.key)}>
           {tab.label}
@@ -273,14 +273,7 @@ export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { key
 }
 
 export function Notice({ tone = 'accent', children }: { tone?: 'accent' | 'amber' | 'rose' | 'teal' | 'green'; children: ReactNode }) {
-  const styles: Record<string, string> = {
-    accent: 'border-indigo-400/25 bg-indigo-400/[0.07] text-[#c7ceff]',
-    amber: 'border-amber-400/25 bg-amber-400/[0.07] text-[#fbd38d]',
-    rose: 'border-rose-400/25 bg-rose-400/[0.07] text-[#fecdd3]',
-    teal: 'border-teal-400/25 bg-teal-400/[0.07] text-[#99f6e4]',
-    green: 'border-emerald-400/25 bg-emerald-400/[0.07] text-[#a7f3d0]',
-  }
-  return <div className={`rounded-xl border px-4 py-3 text-xs leading-relaxed ${styles[tone]}`}>{children}</div>
+  return <div className={`notice notice-${tone}`}>{children}</div>
 }
 
 export function SectionHeading({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {

@@ -28,11 +28,6 @@ export function App() {
     <AuthProvider>
       <ToastProvider>
         <FocusTimerProvider>
-          <div className="bg-aurora" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<Login />} />

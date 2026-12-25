@@ -19,24 +19,47 @@ import {
   YAxis,
 } from 'recharts'
 
-export const CHART_COLORS = ['#6d7cff', '#22c7b8', '#f5b84b', '#fb7185', '#a78bfa', '#34d399', '#38bdf8', '#f472b6']
+/* Scholarly palette: muted ink, Oxford navy, archival green, ochre, burgundy */
+export const CHART_COLORS = ['#1e3d5a', '#2d6a5e', '#94651b', '#963b45', '#584b82', '#3c6e8f', '#7a6a4f', '#6b5267']
+
+const LEGACY_COLOR_MAP: Record<string, string> = {
+  '#6d7cff': '#1e3d5a',
+  '#7c8cff': '#1e3d5a',
+  '#6366f1': '#1e3d5a',
+  '#22c7b8': '#2d6a5e',
+  '#14b8a6': '#2d6a5e',
+  '#34d399': '#2d6a5e',
+  '#f5b84b': '#94651b',
+  '#f59e0b': '#94651b',
+  '#fb7185': '#963b45',
+  '#a78bfa': '#584b82',
+  '#38bdf8': '#3c6e8f',
+  '#f472b6': '#6b5267',
+  '#64748b': '#616c78',
+}
+
+function ink(color: string) {
+  return LEGACY_COLOR_MAP[color.toLowerCase()] || color
+}
 
 const tooltipStyle = {
-  backgroundColor: '#111b27',
-  border: '1px solid #2b3d52',
-  borderRadius: '12px',
-  color: '#e9eff7',
+  backgroundColor: '#fffefb',
+  border: '1px solid #c7c0b2',
+  borderRadius: '4px',
+  color: '#1d252e',
   fontSize: '12px',
-  boxShadow: '0 20px 50px -20px rgba(0,0,0,0.9)',
+  boxShadow: '0 10px 28px -14px rgba(29,37,46,0.22)',
 }
-const labelStyle = { color: '#e9eff7', fontWeight: 700, marginBottom: '4px' }
-const itemStyle = { color: '#c3cfdd', fontSize: '12px' }
+const labelStyle = { color: '#1d252e', fontWeight: 600, marginBottom: '4px' }
+const itemStyle = { color: '#3b4652', fontSize: '12px' }
 
 const axisProps = {
-  tick: { fill: '#8b9db2', fontSize: 11 },
-  axisLine: false,
+  tick: { fill: '#616c78', fontSize: 11 },
+  axisLine: { stroke: '#ddd8cc' },
   tickLine: false,
 }
+
+const GRID_STROKE = '#e5e1d7'
 
 export interface SeriesDef {
   key: string
@@ -74,7 +97,7 @@ export function ChartFrame({
 }
 
 function legendFormatter(value: string) {
-  return <span style={{ color: '#c3cfdd', fontSize: 11 }}>{value}</span>
+  return <span style={{ color: '#3b4652', fontSize: 11 }}>{value}</span>
 }
 
 export function TrendAreaChart({
@@ -97,12 +120,12 @@ export function TrendAreaChart({
           <defs>
             {series.map((s) => (
               <linearGradient key={s.key} id={`area-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={s.color} stopOpacity={0.38} />
-                <stop offset="95%" stopColor={s.color} stopOpacity={0.02} />
+                <stop offset="5%" stopColor={ink(s.color)} stopOpacity={0.38} />
+                <stop offset="95%" stopColor={ink(s.color)} stopOpacity={0.02} />
               </linearGradient>
             ))}
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormatter} minTickGap={24} />
           <YAxis {...axisProps} width={46} />
           <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} />
@@ -113,7 +136,7 @@ export function TrendAreaChart({
               type="monotone"
               dataKey={s.key}
               name={s.name}
-              stroke={s.color}
+              stroke={ink(s.color)}
               strokeWidth={2}
               fill={`url(#area-${s.key})`}
               stackId={s.stackId}
@@ -153,7 +176,7 @@ export function BarSeriesChart({
           margin={{ top: 6, right: 14, left: horizontal ? 8 : -18, bottom: 0 }}
           barCategoryGap="24%"
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={horizontal} horizontal={!horizontal} />
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={horizontal} horizontal={!horizontal} />
           {horizontal ? (
             <>
               <XAxis type="number" {...axisProps} />
@@ -165,14 +188,14 @@ export function BarSeriesChart({
               <YAxis {...axisProps} width={46} />
             </>
           )}
-          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} cursor={{ fill: 'rgba(255,255,255,0.035)' }} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} cursor={{ fill: 'rgba(30,61,90,0.045)' }} />
           {series.length > 1 && <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />}
           {series.map((s) => (
             <Bar
               key={s.key}
               dataKey={s.key}
               name={s.name}
-              fill={s.color}
+              fill={ink(s.color)}
               radius={horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0]}
               stackId={stacked ? 'stack' : undefined}
               maxBarSize={horizontal ? 18 : 42}
@@ -205,20 +228,20 @@ export function LineSeriesChart({
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 6, right: dualAxis ? 4 : 14, left: -18, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormatter} minTickGap={24} />
           <YAxis yAxisId="left" {...axisProps} width={46} />
           {dualAxis && <YAxis yAxisId="right" orientation="right" {...axisProps} width={44} />}
           <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} />
           {series.length > 1 && <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />}
-          {referenceY !== undefined && <ReferenceLine y={referenceY} stroke="#f5b84b" strokeDasharray="4 4" yAxisId="left" />}
+          {referenceY !== undefined && <ReferenceLine y={referenceY} stroke="#94651b" strokeDasharray="4 4" yAxisId="left" />}
           {series.map((s) => (
             <Line
               key={s.key}
               type="monotone"
               dataKey={s.key}
               name={s.name}
-              stroke={s.color}
+              stroke={ink(s.color)}
               strokeWidth={2.2}
               dot={false}
               activeDot={{ r: 4 }}
@@ -244,14 +267,14 @@ export function FinanceComposedChart({
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
         <ComposedChart data={formatted} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey="label" {...axisProps} minTickGap={12} />
           <YAxis {...axisProps} width={56} tickFormatter={(value) => `₹${Math.round(Number(value) / 1000)}k`} />
           <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} />
           <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />
-          <Bar dataKey="income" name="Income" fill="#22c7b8" radius={[5, 5, 0, 0]} maxBarSize={28} />
-          <Bar dataKey="expenses" name="Expenses" fill="#fb7185" radius={[5, 5, 0, 0]} maxBarSize={28} />
-          <Line type="monotone" dataKey="savings" name="Savings" stroke="#6d7cff" strokeWidth={2.4} dot={{ r: 2.5 }} />
+          <Bar dataKey="income" name="Income" fill="#2d6a5e" radius={[2, 2, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="expenses" name="Expenses" fill="#963b45" radius={[2, 2, 0, 0]} maxBarSize={28} />
+          <Line type="monotone" dataKey="savings" name="Savings" stroke="#1e3d5a" strokeWidth={2.2} dot={{ r: 2.5 }} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -274,7 +297,7 @@ export function DonutChart({
         <PieChart>
           <Pie data={data} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="86%" paddingAngle={2} stroke="none">
             {data.map((entry, index) => (
-              <Cell key={entry.name} fill={entry.color || CHART_COLORS[index % CHART_COLORS.length]} />
+              <Cell key={entry.name} fill={ink(entry.color || CHART_COLORS[index % CHART_COLORS.length])} />
             ))}
           </Pie>
           <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value, name) => [`${Number(value).toLocaleString('en-IN')} (${total ? Math.round((Number(value) / total) * 100) : 0}%)`, String(name)]} />
