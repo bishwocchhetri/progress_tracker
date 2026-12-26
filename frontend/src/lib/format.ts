@@ -62,15 +62,38 @@ export function formatMonth(value?: string | null): string {
   return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
 }
 
-export function formatCurrency(value: number, currency = 'INR'): string {
+export type CurrencyCode = 'NPR' | 'USD'
+
+export const CURRENCY_OPTIONS: { code: CurrencyCode; label: string; name: string; symbol: string; locale: string }[] = [
+  { code: 'NPR', label: 'NPR — Nepalese Rupee', name: 'Nepalese Rupee', symbol: 'NPR', locale: 'en-IN' },
+  { code: 'USD', label: 'USD — US Dollar', name: 'US Dollar', symbol: '$', locale: 'en-US' },
+]
+
+/** Only NPR and USD are supported; anything else falls back to NPR. */
+export function normalizeCurrency(currency?: string | null): CurrencyCode {
+  return String(currency || '').trim().toUpperCase() === 'USD' ? 'USD' : 'NPR'
+}
+
+export function currencySymbol(currency?: string | null): string {
+  return normalizeCurrency(currency) === 'USD' ? '$' : 'NPR'
+}
+
+export function currencyName(currency?: string | null): string {
+  return normalizeCurrency(currency) === 'USD' ? 'US Dollar' : 'Nepalese Rupee'
+}
+
+export function formatCurrency(value: number, currency = 'NPR'): string {
+  const code = normalizeCurrency(currency)
+  const locale = code === 'USD' ? 'en-US' : 'en-IN'
   try {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency,
+      currency: code,
+      currencyDisplay: code === 'USD' ? 'narrowSymbol' : 'code',
       maximumFractionDigits: 0,
     }).format(value || 0)
   } catch {
-    return `₹${Math.round(value || 0).toLocaleString('en-IN')}`
+    return `${code === 'USD' ? '$' : 'NPR '}${Math.round(value || 0).toLocaleString(locale)}`
   }
 }
 

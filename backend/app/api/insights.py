@@ -1079,7 +1079,12 @@ def seed_demo_data(current_user: models.User = Depends(get_current_user), db: Se
         db.add(models.ProjectTask(user_id=current_user.id, project_id=p3.id, title=title, status=status))
     created["projects"] += 3
 
-    # Finance
+    # Finance — demo amounts are scaled so they stay realistic in NPR and USD workspaces.
+    money_factor = 0.1 if current_user.currency == "USD" else 1.0
+
+    def money(amount: float) -> float:
+        return round(amount * money_factor, 2)
+
     for month_offset in range(-2, 1):
         m_start = date(today.year, today.month, 1)
         y, m = m_start.year, m_start.month + month_offset
@@ -1087,23 +1092,23 @@ def seed_demo_data(current_user: models.User = Depends(get_current_user), db: Se
             m += 12
             y -= 1
         base = date(y, m, 1)
-        db.add(models.FinanceTransaction(user_id=current_user.id, type="income", category="Internship", amount=18000, transaction_date=base + timedelta(days=4), description="Demo monthly internship stipend", notes="Demo data"))
-        db.add(models.FinanceTransaction(user_id=current_user.id, type="income", category="Freelancing", amount=4500 + month_offset * 500, transaction_date=base + timedelta(days=14), description="Demo freelance landing page", notes="Demo data"))
-        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Internet", amount=799, transaction_date=base + timedelta(days=2), description="Demo broadband bill", notes="Demo data"))
-        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Courses", amount=1499, transaction_date=base + timedelta(days=8), description="Demo backend course", notes="Demo data"))
-        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Personal expenses", amount=3200 + (month_offset + 2) * 250, transaction_date=base + timedelta(days=16), description="Demo food and travel", notes="Demo data"))
+        db.add(models.FinanceTransaction(user_id=current_user.id, type="income", category="Internship", amount=money(18000), transaction_date=base + timedelta(days=4), description="Demo monthly internship stipend", notes="Demo data"))
+        db.add(models.FinanceTransaction(user_id=current_user.id, type="income", category="Freelancing", amount=money(4500 + month_offset * 500), transaction_date=base + timedelta(days=14), description="Demo freelance landing page", notes="Demo data"))
+        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Internet", amount=money(799), transaction_date=base + timedelta(days=2), description="Demo broadband bill", notes="Demo data"))
+        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Courses", amount=money(1499), transaction_date=base + timedelta(days=8), description="Demo backend course", notes="Demo data"))
+        db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Personal expenses", amount=money(3200 + (month_offset + 2) * 250), transaction_date=base + timedelta(days=16), description="Demo food and travel", notes="Demo data"))
         created["transactions"] += 5
-    db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Certifications", amount=2999, transaction_date=today - timedelta(days=12), description="Demo certification exam voucher", notes="Demo data"))
+    db.add(models.FinanceTransaction(user_id=current_user.id, type="expense", category="Certifications", amount=money(2999), transaction_date=today - timedelta(days=12), description="Demo certification exam voucher", notes="Demo data"))
     created["transactions"] += 1
     db.add_all(
         [
-            models.FinancialGoal(user_id=current_user.id, name="Emergency fund", goal_type="emergency_fund", target_amount=60000, current_amount=22000, deadline=today + timedelta(days=180), notes="Demo data"),
-            models.FinancialGoal(user_id=current_user.id, name="Certification fund", goal_type="certification_fund", target_amount=15000, current_amount=6500, deadline=today + timedelta(days=90), notes="Demo data"),
+            models.FinancialGoal(user_id=current_user.id, name="Emergency fund", goal_type="emergency_fund", target_amount=money(60000), current_amount=money(22000), deadline=today + timedelta(days=180), notes="Demo data"),
+            models.FinancialGoal(user_id=current_user.id, name="Certification fund", goal_type="certification_fund", target_amount=money(15000), current_amount=money(6500), deadline=today + timedelta(days=90), notes="Demo data"),
         ]
     )
     created["financial_goals"] += 2
     for category, limit in [("Courses", 2500), ("Internet", 1000), ("Personal expenses", 4500)]:
-        db.add(models.Budget(user_id=current_user.id, month=today.strftime("%Y-%m"), category=category, amount_limit=limit))
+        db.add(models.Budget(user_id=current_user.id, month=today.strftime("%Y-%m"), category=category, amount_limit=money(limit)))
         created["budgets"] += 1
 
     # Habits, books, personal milestones

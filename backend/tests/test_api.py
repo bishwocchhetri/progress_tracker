@@ -411,6 +411,56 @@ def test_demo_data_dashboards_analytics_export_and_clear(client, auth):
     assert client.get("/api/goals", headers=headers).json() == []
 
 
+def test_currency_preference_validation_and_demo_scaling(client):
+    npr_headers, npr_user = register(client, "npr@example.com", "password123", "NPR User")
+    assert npr_user["currency"] == "NPR"
+
+    # Only NPR and USD are supported; INR is no longer accepted.
+    assert client.put("/api/settings", headers=npr_headers, json={"currency": "INR"}).status_code == 422
+    assert client.put("/api/settings", headers=npr_headers, json={"currency": "EUR"}).status_code == 422
+
+    assert client.post("/api/demo/seed", headers=npr_headers).status_code == 200
+    npr_dash = client.get("/api/dashboard", headers=npr_headers).json()
+
+    usd_headers, usd_user = register(client, "usd@example.com", "password123", "USD User")
+    assert usd_user["currency"] == "NPR"
+    switched = client.put("/api/settings", headers=usd_headers, json={"currency": "usd"})
+    assert switched.status_code == 200, switched.text
+    assert switched.json()["currency"] == "USD"
+    assert client.post("/api/demo/seed", headers=usd_headers).status_code == 200
+    usd_dash = client.get("/api/dashboard", headers=usd_headers).json()
+
+    assert npr_dash["month"]["finance"]["income"] > 0
+    assert abs(usd_dash["month"]["finance"]["income"] - npr_dash["month"]["finance"]["income"] * 0.1) < 0.01
+    assert abs(usd_dash["month"]["finance"]["expenses"] - npr_dash["month"]["finance"]["expenses"] * 0.1) < 0.01
+
+
+def test_custom_categories_and_goal_types(client, auth):
+    headers, _ = auth
+    today = date.today()
+
+    habit = client.post("/api/habits", headers=headers, json={"name": "German vocabulary", "category": "language practice", "frequency_per_week": 5})
+    assert habit.status_code == 201, habit.text
+    assert habit.json()["category"] == "language practice"
+
+    milestone = client.post("/api/personal-milestones", headers=headers, json={"title": "Give a conference talk", "category": "public speaking"})
+    assert milestone.status_code == 201, milestone.text
+    assert milestone.json()["category"] == "public speaking"
+
+    achievement = client.post("/api/achievements", headers=headers, json={"title": "Published a paper", "category": "Research", "xp": 25, "achieved_on": today.isoformat()})
+    assert achievement.status_code == 201, achievement.text
+    assert achievement.json()["category"] == "Research"
+
+    goal = client.post("/api/finance/goals", headers=headers, json={"name": "Laptop fund", "goal_type": "laptop_fund", "target_amount": 1500, "current_amount": 300})
+    assert goal.status_code == 201, goal.text
+    assert goal.json()["goal_type"] == "laptop_fund"
+
+    category = client.post("/api/finance/categories", headers=headers, json={"name": "Visa fees", "type": "expense"})
+    assert category.status_code == 201, category.text
+    transaction = client.post("/api/finance/transactions", headers=headers, json={"type": "expense", "category": "Visa fees", "amount": 185, "transaction_date": today.isoformat()})
+    assert transaction.status_code == 201, transaction.text
+
+
 def test_settings_and_custom_track(client, auth):
     headers, _ = auth
     updated = client.put("/api/settings", headers=headers, json={"daily_study_hours": 3.5, "planned_study_days": [0, 1, 2, 3, 4], "gamification_enabled": False, "modules": {"reading": True, "chess": False}}).json()

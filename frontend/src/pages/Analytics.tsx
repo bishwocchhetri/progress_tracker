@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { BarChart3, CheckCircle2, Clock3, Flame, Target, TrendingUp, Wallet } from 'lucide-react'
 
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { addDaysISO, formatCurrency, formatMonth, formatPercent, formatShortDate, todayISO } from '../lib/format'
 import { useFetch } from '../lib/hooks'
 import type { AnalyticsData } from '../lib/types'
@@ -21,7 +22,9 @@ function rangeFor(preset: Preset): { from: string; to: string } {
 }
 
 export function Analytics() {
+  const { user } = useAuth()
   const navigate = useNavigate()
+  const currency = user?.currency
   const initial = rangeFor('30')
   const [preset, setPreset] = useState<Preset>('30')
   const [dateFrom, setDateFrom] = useState(initial.from)
@@ -120,7 +123,7 @@ export function Analytics() {
                 <StatCard label="Study hours" value={`${data.summary.study_hours}h`} hint={`${data.summary.tasks_completed} of ${data.summary.tasks_total} tasks completed`} icon={<Clock3 size={19} />} tone="accent" />
                 <StatCard label="Goal completion rate" value={formatPercent(data.summary.goal_completion_rate)} hint={`${data.goal_stats.completed} completed · ${data.goal_stats.missed} missed · ${data.goal_stats.total} total goals`} icon={<Target size={19} />} tone="teal" progress={data.summary.goal_completion_rate ?? 0} />
                 <StatCard label="Assessment average" value={formatPercent(data.summary.average_assessment_score, 1)} hint={`${data.summary.assessments_passed} of ${data.summary.assessments_completed} passed`} icon={<CheckCircle2 size={19} />} tone="violet" progress={data.summary.average_assessment_score ?? 0} />
-                <StatCard label="Savings rate" value={formatPercent(data.summary.savings_rate, 1)} hint={`${formatCurrency(data.summary.savings)} saved from ${formatCurrency(data.summary.income)} income`} icon={<Wallet size={19} />} tone={data.summary.savings >= 0 ? 'green' : 'rose'} />
+                <StatCard label="Savings rate" value={formatPercent(data.summary.savings_rate, 1)} hint={`${formatCurrency(data.summary.savings, currency)} saved from ${formatCurrency(data.summary.income, currency)} income`} icon={<Wallet size={19} />} tone={data.summary.savings >= 0 ? 'green' : 'rose'} />
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
@@ -255,7 +258,7 @@ export function Analytics() {
               <div className="grid gap-5 lg:grid-cols-2">
                 <ChartFrame title="Monthly financial performance" subtitle="Income, expenses and net savings by month.">
                   {data.finance_monthly.length ? (
-                    <FinanceComposedChart data={data.finance_monthly} height={280} />
+                    <FinanceComposedChart data={data.finance_monthly} height={280} currency={currency} />
                   ) : (
                     <EmptyState title="No finance records in this range" description="Add real transactions in Finance." />
                   )}

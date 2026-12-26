@@ -48,7 +48,7 @@ export function Assessments() {
     }
     return [
       { name: 'title', label: 'Assessment title', type: 'text', required: true, full: true, placeholder: 'e.g. OWASP injection lab' },
-      { name: 'assessment_type', label: 'Assessment type', type: 'select', required: true, options: typeOptions },
+      { name: 'assessment_type', label: 'Assessment type', type: 'select', required: true, allowCustom: true, maxLength: 100, options: typeOptions, help: 'Pick a saved type or choose “Add your own…” — new types are saved for reuse.' },
       { name: 'assessment_date', label: 'Assessment date', type: 'date', required: true },
       { name: 'skill_id', label: 'Skill', type: 'select', allowEmpty: true, options: (data?.skills || []).map((s) => ({ label: `${s.track_name || 'No track'} · ${s.name}`, value: s.id })) },
       { name: 'project_id', label: 'Project', type: 'select', allowEmpty: true, options: (data?.projects || []).map((p) => ({ label: p.name, value: p.id })) },
@@ -82,6 +82,14 @@ export function Assessments() {
   const passRate = assessments.length ? (passed / assessments.length) * 100 : null
 
   const save = async (values: Record<string, unknown>) => {
+    const typeName = String(values.assessment_type || '').trim()
+    if (typeName && !(data?.types || []).some((type) => type.name.toLowerCase() === typeName.toLowerCase())) {
+      try {
+        await api.post('/assessment-types', { name: typeName })
+      } catch {
+        // If the type already exists or cannot be stored separately, the assessment still keeps its type name.
+      }
+    }
     if (formState.editing) {
       await api.put(`/assessments/${formState.editing.id}`, values)
       success('Assessment updated.')

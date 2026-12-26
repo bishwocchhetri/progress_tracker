@@ -4,7 +4,7 @@ import { Archive, Edit3, Landmark, PiggyBank, Plus, Receipt, RotateCcw, Search, 
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
-import { formatCurrency, formatDate, formatMonth, formatPercent, monthEndISO, statusLabel, todayISO } from '../lib/format'
+import { formatCurrency, formatDate, formatMonth, formatPercent, monthEndISO, normalizeCurrency, statusLabel, todayISO } from '../lib/format'
 import { useFetch } from '../lib/hooks'
 import type { Budget, FinanceCategory, FinanceSummary, FinancialGoal, Transaction } from '../lib/types'
 import { BarSeriesChart, ChartFrame, DonutChart, LineSeriesChart } from '../components/Charts'
@@ -32,7 +32,7 @@ interface FinanceBundle {
 export function Finance() {
   const { user } = useAuth()
   const { success, error: toastError } = useToast()
-  const currency = user?.currency || 'INR'
+  const currency = normalizeCurrency(user?.currency)
   const [month, setMonth] = useState(todayISO().slice(0, 7))
   const [tab, setTab] = useState<FinanceTab>('overview')
   const [txModal, setTxModal] = useState<{ open: boolean; editing: Transaction | null }>({ open: false, editing: null })
@@ -67,6 +67,9 @@ export function Finance() {
   const activeCategories = categories.filter((c) => !c.archived)
   const incomeCategories = activeCategories.filter((c) => c.type === 'income')
   const expenseCategories = activeCategories.filter((c) => c.type === 'expense')
+  const expenseCategoryOptions = categories
+    .filter((c) => c.type === 'expense')
+    .map((c) => ({ label: c.archived ? `${c.name} (archived)` : c.name, value: c.name }))
 
   const filteredTransactions = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -79,24 +82,34 @@ export function Finance() {
   }, [transactions, typeFilter, categoryFilter, search])
 
   const categoryFields: FieldDef[] = [
-    { name: 'name', label: 'Category name', type: 'text', required: true, full: true, placeholder: 'e.g. Books, Hosting, Scholarship' },
+    { name: 'name', label: 'Category name', type: 'text', required: true, full: true, maxLength: 80, placeholder: 'e.g. Books, Hosting, Scholarship' },
     { name: 'type', label: 'Type', type: 'select', required: true, options: [{ label: 'Income', value: 'income' }, { label: 'Expense', value: 'expense' }] },
     { name: 'archived', label: 'Archive this category', type: 'checkbox', full: true },
   ]
 
+  const goalTypeOptions = useMemo(() => {
+    const merged = [...goalTypes]
+    goals.forEach((goal) => {
+      if (goal.goal_type && !merged.some((option) => option.value === goal.goal_type)) {
+        merged.push({ label: statusLabel(goal.goal_type), value: goal.goal_type })
+      }
+    })
+    return merged
+  }, [goals])
+
   const goalFields: FieldDef[] = [
     { name: 'name', label: 'Goal name', type: 'text', required: true, full: true, placeholder: 'e.g. Six-month emergency fund' },
-    { name: 'goal_type', label: 'Goal type', type: 'select', required: true, options: goalTypes },
-    { name: 'target_amount', label: 'Target amount', type: 'number', required: true, min: 1, step: 1 },
-    { name: 'current_amount', label: 'Current saved amount', type: 'number', required: true, min: 0, step: 1 },
+    { name: 'goal_type', label: 'Goal type', type: 'select', required: true, allowCustom: true, maxLength: 60, options: goalTypeOptions, help: 'Pick a common type or choose “Add your own…” to type a custom one.' },
+    { name: 'target_amount', label: `Target amount (${currency})`, type: 'number', required: true, min: 1, step: 1 },
+    { name: 'current_amount', label: `Current saved amount (${currency})`, type: 'number', required: true, min: 0, step: 1 },
     { name: 'deadline', label: 'Target date', type: 'date' },
     { name: 'notes', label: 'Notes', type: 'textarea', rows: 2 },
   ]
 
   const budgetFields: FieldDef[] = [
     { name: 'month', label: 'Month', type: 'month', required: true },
-    { name: 'category', label: 'Expense category', type: 'select', required: true, options: expenseCategories.map((c) => ({ label: c.name, value: c.name })) },
-    { name: 'amount_limit', label: 'Monthly limit', type: 'number', required: true, min: 1, step: 1 },
+    { name: 'category', label: 'Expense category', type: 'select', required: true, allowCustom: true, maxLength: 80, options: expenseCategoryOptions, help: 'Pick an expense category or choose “Add your own…” to create a new category together with this budget.' },
+    { name: 'amount_limit', label: `Monthly limit (${currency})`, type: 'number', required: true, min: 1, step: 1 },
   ]
 
   const confirmDelete = async () => {
@@ -125,6 +138,18 @@ export function Finance() {
     }
   }
 
+  /** A budget can introduce a brand-new expense category; save it so spending tracks against it. */
+  const ensureExpenseCategory = async (rawName: unknown) => {
+    const name = String(rawName || '').trim()
+    if (!name) return
+    if (categories.some((c) => c.type === 'expense' && c.name.toLowerCase() === name.toLowerCase())) return
+    try {
+      await api.post('/finance/categories', { name, type: 'expense' })
+    } catch (err) {
+      if ((err as { status?: number }).status !== 409) throw err
+    }
+  }
+
   const series = (summary?.monthly_series || []).map((row) => ({ ...row, label: formatMonth(row.month) }))
 
   return (
@@ -132,7 +157,7 @@ export function Finance() {
       <PageHeader
         eyebrow="Life → Money"
         title="Finance"
-        subtitle="Track real income, expenses, budgets, savings and financial goals in INR. The app never invents financial data."
+        subtitle={`Track real income, expenses, budgets, savings and financial goals in ${currency}. Add your own categories, goal types and budgets at any time — the app never invents financial data.`}
         actions={
           <>
             <div className="flex items-center gap-2">
@@ -201,7 +226,7 @@ export function Finance() {
                     <EmptyState title="No income or expense history yet" description="Add transactions across months to see this chart." />
                   )}
                 </ChartFrame>
-                <ChartFrame title="Savings trend" subtitle="Net savings each month in INR.">
+                <ChartFrame title="Savings trend" subtitle={`Net savings each month in ${currency}.`}>
                   {series.some((row) => row.income || row.expenses) ? (
                     <LineSeriesChart data={series} xKey="label" series={[{ key: 'savings', name: 'Savings', color: '#6d7cff' }]} height={260} referenceY={0} />
                   ) : (
@@ -214,7 +239,7 @@ export function Finance() {
                 <ChartFrame title="Expenses by category" subtitle={`Selected month: ${formatMonth(monthStart)}`}>
                   {summary.expense_by_category.length ? (
                     <div className="grid items-center gap-4 sm:grid-cols-[220px_1fr]">
-                      <DonutChart data={summary.expense_by_category} height={220} centerLabel={<><span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Total</span><span className="mt-0.5 text-sm font-bold">{formatCurrency(summary.monthly_expenses, currency)}</span></>} />
+                      <DonutChart data={summary.expense_by_category} height={220} valueFormatter={(value) => formatCurrency(value, currency)} centerLabel={<><span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Total</span><span className="mt-0.5 text-sm font-bold">{formatCurrency(summary.monthly_expenses, currency)}</span></>} />
                       <div className="space-y-2">
                         {summary.expense_by_category.map((item, index) => (
                           <div key={item.name} className="flex items-center justify-between gap-2 text-xs">
@@ -231,7 +256,7 @@ export function Finance() {
                 <ChartFrame title="Income by category" subtitle={`Selected month: ${formatMonth(monthStart)}`}>
                   {summary.income_by_category.length ? (
                     <div className="grid items-center gap-4 sm:grid-cols-[220px_1fr]">
-                      <DonutChart data={summary.income_by_category} height={220} centerLabel={<><span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Total</span><span className="mt-0.5 text-sm font-bold">{formatCurrency(summary.monthly_income, currency)}</span></>} />
+                      <DonutChart data={summary.income_by_category} height={220} valueFormatter={(value) => formatCurrency(value, currency)} centerLabel={<><span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Total</span><span className="mt-0.5 text-sm font-bold">{formatCurrency(summary.monthly_income, currency)}</span></>} />
                       <div className="space-y-2">
                         {summary.income_by_category.map((item, index) => (
                           <div key={item.name} className="flex items-center justify-between gap-2 text-xs">
@@ -346,7 +371,7 @@ export function Finance() {
 
           {tab === 'goals' && (
             <div className="space-y-4">
-              <SectionHeading title="Financial goals" subtitle="Emergency fund, education fund, certification fund and general savings." action={<Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setGoalModal({ open: true, editing: null })}>Add financial goal</Button>} />
+              <SectionHeading title="Financial goals" subtitle="Emergency fund, education fund, certification fund, general savings — or any custom goal type you add." action={<Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setGoalModal({ open: true, editing: null })}>Add financial goal</Button>} />
               {goals.length === 0 ? (
                 <EmptyState icon={<Target size={22} />} title="No financial goals yet" description="Create a savings target and update the current saved amount as you go." action={<Button variant="primary" icon={<Plus size={15} />} onClick={() => setGoalModal({ open: true, editing: null })}>Add financial goal</Button>} />
               ) : (
@@ -354,7 +379,7 @@ export function Finance() {
                   {goals.map((goal) => (
                     <Card key={goal.id} className="card-hover">
                       <div className="flex items-start justify-between gap-2">
-                        <div><p className="text-[14px] font-semibold">{goal.name}</p><p className="mt-0.5 text-[11px] muted">{goalTypes.find((g) => g.value === goal.goal_type)?.label || statusLabel(goal.goal_type)}{goal.deadline ? ` · ${formatDate(goal.deadline)}` : ''}</p></div>
+                        <div><p className="text-[14px] font-semibold">{goal.name}</p><p className="mt-0.5 text-[11px] muted">{goalTypeOptions.find((g) => g.value === goal.goal_type)?.label || statusLabel(goal.goal_type)}{goal.deadline ? ` · ${formatDate(goal.deadline)}` : ''}</p></div>
                         <span className="text-lg font-extrabold">{formatPercent(goal.progress_percentage)}</span>
                       </div>
                       <ProgressBar value={goal.progress_percentage} tone={goal.progress_percentage >= 100 ? 'green' : ''} className="mt-3" />
@@ -404,6 +429,7 @@ export function Finance() {
       {data && txModal.open && (
         <TransactionModal
           transaction={txModal.editing}
+          currency={currency}
           incomeCategories={incomeCategories}
           expenseCategories={expenseCategories}
           onClose={() => setTxModal({ open: false, editing: null })}
@@ -450,6 +476,7 @@ export function Finance() {
         onClose={() => setBudgetModal({ open: false, editing: null })}
         submitLabel={budgetModal.editing ? 'Save budget' : 'Add budget'}
         onSubmit={async (values) => {
+          await ensureExpenseCategory(values.category)
           if (budgetModal.editing) { await api.put(`/finance/budgets/${budgetModal.editing.id}`, values); success('Budget updated.') }
           else { await api.post('/finance/budgets', values); success('Budget added.') }
           setBudgetModal({ open: false, editing: null })
@@ -471,12 +498,14 @@ export function Finance() {
 
 function TransactionModal({
   transaction,
+  currency,
   incomeCategories,
   expenseCategories,
   onClose,
   onSaved,
 }: {
   transaction: Transaction | null
+  currency: string
   incomeCategories: FinanceCategory[]
   expenseCategories: FinanceCategory[]
   onClose: () => void
@@ -485,6 +514,8 @@ function TransactionModal({
   const { success } = useToast()
   const [type, setType] = useState<'income' | 'expense'>(transaction?.type || 'expense')
   const [category, setCategory] = useState(transaction?.category || expenseCategories[0]?.name || '')
+  const [customCategory, setCustomCategory] = useState(!transaction && expenseCategories.length === 0)
+  const [newCategory, setNewCategory] = useState('')
   const [amount, setAmount] = useState(transaction ? String(transaction.amount) : '')
   const [txDate, setTxDate] = useState(transaction?.transaction_date || todayISO())
   const [description, setDescription] = useState(transaction?.description || '')
@@ -493,21 +524,44 @@ function TransactionModal({
   const [error, setError] = useState<string | null>(null)
 
   const options = type === 'income' ? incomeCategories : expenseCategories
+  const NEW_CATEGORY = '__new_category__'
 
   const changeType = (next: 'income' | 'expense') => {
     setType(next)
     const list = next === 'income' ? incomeCategories : expenseCategories
+    setCustomCategory(list.length === 0)
+    setNewCategory('')
     if (!list.some((c) => c.name === category)) setCategory(list[0]?.name || '')
+  }
+
+  const changeCategory = (next: string) => {
+    if (next === NEW_CATEGORY) {
+      setCustomCategory(true)
+      setCategory('')
+    } else {
+      setCustomCategory(false)
+      setCategory(next)
+    }
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
-    if (!category) { setError('Choose a category. Add one in Categories if the list is empty.'); return }
+    const categoryName = (customCategory ? newCategory : category).trim()
+    if (!categoryName) { setError(customCategory ? 'Type a name for the new category.' : 'Choose a category, or add a new one from the list.'); return }
     if (!amount || Number(amount) <= 0) { setError('Enter an amount greater than 0.'); return }
     setSaving(true)
     try {
-      const payload = { type, category, amount: Number(amount), transaction_date: txDate, description: description.trim(), notes: notes.trim() }
+      // A brand-new category is saved first so the workspace keeps it for future records.
+      if (customCategory && !options.some((c) => c.name.toLowerCase() === categoryName.toLowerCase())) {
+        try {
+          await api.post('/finance/categories', { name: categoryName, type })
+        } catch (err) {
+          const status = (err as { status?: number }).status
+          if (status !== 409) throw err
+        }
+      }
+      const payload = { type, category: categoryName, amount: Number(amount), transaction_date: txDate, description: description.trim(), notes: notes.trim() }
       if (transaction) { await api.put(`/finance/transactions/${transaction.id}`, payload); success('Transaction updated.') }
       else { await api.post('/finance/transactions', payload); success('Transaction added.') }
       onClose()
@@ -528,8 +582,8 @@ function TransactionModal({
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" type="submit" form="transaction-form" loading={saving}>{transaction ? 'Save transaction' : 'Add transaction'}</Button></>}
     >
       <form id="transaction-form" onSubmit={submit} className="space-y-4">
-        {error && <div className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-xs text-rose-200">{error}</div>}
-        {options.length === 0 && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200">No {type} categories are active. Add one in the Categories tab first.</div>}
+        {error && <div className="notice notice-rose">{error}</div>}
+        {options.length === 0 && !customCategory && <div className="notice notice-amber">No active {type} categories yet. Choose “＋ Add new category…” below to create your own.</div>}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="tx-type">Type</label>
@@ -540,13 +594,27 @@ function TransactionModal({
           </div>
           <div>
             <label className="label" htmlFor="tx-category">Category</label>
-            <select id="tx-category" className="select" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <select id="tx-category" className="select" value={customCategory ? NEW_CATEGORY : category} onChange={(event) => changeCategory(event.target.value)}>
               {options.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
               {transaction && !options.some((c) => c.name === transaction.category) && <option value={transaction.category}>{transaction.category} (archived)</option>}
+              <option value={NEW_CATEGORY}>＋ Add new category…</option>
             </select>
+            {customCategory && (
+              <>
+                <input
+                  id="tx-new-category"
+                  className="input mt-2"
+                  value={newCategory}
+                  onChange={(event) => setNewCategory(event.target.value)}
+                  placeholder={`New ${type} category, e.g. ${type === 'income' ? 'Scholarship, Tutoring' : 'Rent, Travel'}`}
+                  maxLength={80}
+                />
+                <p className="mt-1 text-[11px] leading-snug text-[var(--faint)]">Saved to your categories automatically when you add this transaction.</p>
+              </>
+            )}
           </div>
           <div>
-            <label className="label" htmlFor="tx-amount">Amount (INR)</label>
+            <label className="label" htmlFor="tx-amount">Amount ({currency})</label>
             <input id="tx-amount" className="input" type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required />
           </div>
           <div>

@@ -86,10 +86,25 @@ export function Personal() {
     { name: 'notes', label: 'Notes', type: 'textarea', rows: 2 },
   ]
 
+  const customHabitCategories = Array.from(new Set(habits.map((habit) => habit.category))).filter(
+    (value) => value && !habitCategories.some((category) => category.value === value),
+  )
+  const habitCategoryOptions = [
+    ...habitCategories.map((c) => ({ label: `${c.label}${modules[c.module] === false ? ' (module disabled)' : ''}`, value: c.value })),
+    ...customHabitCategories.map((value) => ({ label: value, value })),
+  ]
+  const customMilestoneCategories = Array.from(new Set(milestones.map((milestone) => milestone.category))).filter(
+    (value) => value && !habitCategories.some((category) => category.value === value),
+  )
+  const milestoneCategoryOptions = [
+    ...habitCategories.map((c) => ({ label: c.label, value: c.value })),
+    ...customMilestoneCategories.map((value) => ({ label: value, value })),
+  ]
+
   const habitFields: FieldDef[] = [
     { name: 'name', label: 'Habit name', type: 'text', required: true, full: true, placeholder: 'e.g. Solve 5 chess puzzles' },
     { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
-    { name: 'category', label: 'Category', type: 'select', required: true, options: habitCategories.map((c) => ({ label: `${c.label}${modules[c.module] === false ? ' (module disabled)' : ''}`, value: c.value })) },
+    { name: 'category', label: 'Category', type: 'select', required: true, allowCustom: true, maxLength: 60, options: habitCategoryOptions, help: 'Choose a module category or “Add your own…” for a custom focus. Custom categories follow the Daily habits module.' },
     { name: 'frequency_per_week', label: 'Target days per week', type: 'number', required: true, min: 1, max: 7, step: 1 },
     { name: 'active', label: 'Active habit', type: 'checkbox', full: true },
   ]
@@ -97,7 +112,7 @@ export function Personal() {
   const milestoneFields: FieldDef[] = [
     { name: 'title', label: 'Milestone title', type: 'text', required: true, full: true, placeholder: 'e.g. Give a 5-minute English talk' },
     { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
-    { name: 'category', label: 'Category', type: 'select', required: true, options: habitCategories.map((c) => ({ label: c.label, value: c.value })) },
+    { name: 'category', label: 'Category', type: 'select', required: true, allowCustom: true, maxLength: 60, options: milestoneCategoryOptions, help: 'Pick a category or choose “Add your own…” to type a custom one.' },
     { name: 'target_date', label: 'Target date', type: 'date' },
     { name: 'achieved_on', label: 'Achieved on', type: 'date' },
     { name: 'achieved', label: 'Achieved', type: 'checkbox', full: true },

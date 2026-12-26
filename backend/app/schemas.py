@@ -45,7 +45,17 @@ class UserUpdate(BaseModel):
     planned_study_days: list[int] | None = None
     gamification_enabled: bool | None = None
     modules: dict[str, bool] | None = None
-    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    currency: Literal["NPR", "USD"] | None = None
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def valid_currency(cls, value: object) -> object:
+        if value is None:
+            return value
+        code = str(value).strip().upper()
+        if code not in {"NPR", "USD"}:
+            raise ValueError("currency must be NPR or USD")
+        return code
 
     @field_validator("planned_study_days")
     @classmethod

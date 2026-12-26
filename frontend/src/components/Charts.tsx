@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { currencySymbol, formatCurrency } from '../lib/format'
 import {
   Area,
   AreaChart,
@@ -258,19 +259,22 @@ export function LineSeriesChart({
 export function FinanceComposedChart({
   data,
   height = 280,
+  currency = 'NPR',
 }: {
   data: { month: string; income: number; expenses: number; savings: number }[]
   height?: number
+  currency?: string
 }) {
   const formatted = data.map((row) => ({ ...row, label: row.month.slice(2) }))
+  const symbol = currencySymbol(currency)
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
-        <ComposedChart data={formatted} margin={{ top: 6, right: 6, left: -14, bottom: 0 }}>
+        <ComposedChart data={formatted} margin={{ top: 6, right: 6, left: -6, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey="label" {...axisProps} minTickGap={12} />
-          <YAxis {...axisProps} width={56} tickFormatter={(value) => `₹${Math.round(Number(value) / 1000)}k`} />
-          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} />
+          <YAxis {...axisProps} width={72} tickFormatter={(value) => `${symbol} ${Math.round(Number(value) / 1000)}k`} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value) => formatCurrency(Number(value), currency)} />
           <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />
           <Bar dataKey="income" name="Income" fill="#2d6a5e" radius={[2, 2, 0, 0]} maxBarSize={28} />
           <Bar dataKey="expenses" name="Expenses" fill="#963b45" radius={[2, 2, 0, 0]} maxBarSize={28} />
@@ -285,12 +289,16 @@ export function DonutChart({
   data,
   height = 240,
   centerLabel,
+  valueFormatter,
 }: {
   data: { name: string; value: number; color?: string }[]
   height?: number
   centerLabel?: ReactNode
+  /** Formats slice values in the tooltip; defaults to a plain number. */
+  valueFormatter?: (value: number) => string
 }) {
   const total = data.reduce((sum, item) => sum + item.value, 0)
+  const formatValue = valueFormatter || ((value: number) => Number(value).toLocaleString('en-IN'))
   return (
     <div className="relative" style={{ width: '100%', height }}>
       <ResponsiveContainer>
@@ -300,7 +308,7 @@ export function DonutChart({
               <Cell key={entry.name} fill={ink(entry.color || CHART_COLORS[index % CHART_COLORS.length])} />
             ))}
           </Pie>
-          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value, name) => [`${Number(value).toLocaleString('en-IN')} (${total ? Math.round((Number(value) / total) * 100) : 0}%)`, String(name)]} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value, name) => [`${formatValue(Number(value))} (${total ? Math.round((Number(value) / total) * 100) : 0}%)`, String(name)]} />
         </PieChart>
       </ResponsiveContainer>
       {centerLabel && <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">{centerLabel}</div>}

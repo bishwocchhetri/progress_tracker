@@ -16,6 +16,9 @@ export type FieldDef = {
   full?: boolean
   rows?: number
   allowEmpty?: boolean
+  /** Adds an “Add your own…” choice to a select so users can type a custom value. */
+  allowCustom?: boolean
+  maxLength?: number
 }
 
 type FormValues = Record<string, unknown>
@@ -61,6 +64,7 @@ export function EntityForm({
   wide?: boolean
 }) {
   const [values, setValues] = useState<FormValues>({})
+  const [customFields, setCustomFields] = useState<Record<string, boolean>>({})
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const initialKey = useMemo(() => JSON.stringify(initial ?? {}), [initial])
@@ -68,6 +72,7 @@ export function EntityForm({
   useEffect(() => {
     if (open) {
       setValues(prepareInitial(fields, JSON.parse(initialKey) as FormValues))
+      setCustomFields({})
       setError(null)
       setSaving(false)
     }
@@ -84,11 +89,15 @@ export function EntityForm({
     const payload: FormValues = {}
     for (const field of fields) {
       const raw = values[field.name]
-      if (field.required) {
-        if (raw === '' || raw === null || raw === undefined || (Array.isArray(raw) && raw.length === 0)) {
-          setError(`${field.label} is required.`)
-          return
-        }
+      const blank =
+        raw === '' ||
+        raw === null ||
+        raw === undefined ||
+        (Array.isArray(raw) && raw.length === 0) ||
+        (typeof raw === 'string' && raw.trim() === '')
+      if (field.required && blank) {
+        setError(field.allowCustom && field.type === 'select' ? `${field.label} is required — choose an option or type your own.` : `${field.label} is required.`)
+        return
       }
       if (field.type === 'number') {
         payload[field.name] = raw === '' || raw === null || raw === undefined ? null : Number(raw)
@@ -102,11 +111,12 @@ export function EntityForm({
       } else if (field.type === 'multiselect') {
         payload[field.name] = Array.isArray(raw) ? raw : []
       } else if (field.type === 'select') {
-        if (raw === '' || raw === null || raw === undefined) {
+        if (blank) {
           payload[field.name] = null
         } else {
           const option = field.options?.find((opt) => String(opt.value) === String(raw))
-          payload[field.name] = option ? option.value : raw
+          const chosen = option ? option.value : raw
+          payload[field.name] = typeof chosen === 'string' ? chosen.trim() : chosen
         }
       } else {
         payload[field.name] = typeof raw === 'string' ? raw.trim() : raw
@@ -137,18 +147,18 @@ export function EntityForm({
       }
     >
       <form id="entity-form" onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200">
-            {error}
-          </div>
-        )}
+        {error && <div className="notice notice-rose">{error}</div>}
         <div className="grid gap-4 sm:grid-cols-2">
           {fields.map((field) => {
             const value = values[field.name]
             const wrapperClass = field.full || field.type === 'textarea' || field.type === 'multiselect' ? 'sm:col-span-2' : ''
+            const optionList = field.options || []
+            const hasOption = (candidate: unknown) => optionList.some((option) => String(option.value) === String(candidate))
+            const isCustomValue = value !== null && value !== undefined && value !== '' && !hasOption(value)
+            const customMode = Boolean(field.allowCustom) && (Boolean(customFields[field.name]) || isCustomValue || (!field.allowEmpty && optionList.length === 0))
             if (field.type === 'checkbox') {
               return (
-                <label key={field.name} className={`flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-black/20 px-3.5 py-3 ${wrapperClass}`}>
+                <label key={field.name} className={`flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--rule)] bg-[var(--paper-2)] px-3.5 py-3 ${wrapperClass}`}>
                   <input
                     type="checkbox"
                     className="checkbox mt-0.5"
@@ -174,26 +184,51 @@ export function EntityForm({
                     className="textarea"
                     rows={field.rows || 3}
                     placeholder={field.placeholder}
+                    maxLength={field.maxLength}
                     value={String(value ?? '')}
                     onChange={(event) => setValue(field.name, event.target.value)}
                   />
                 ) : field.type === 'select' ? (
-                  <select
-                    id={`field-${field.name}`}
-                    className="select"
-                    value={value === null || value === undefined ? '' : String(value)}
-                    onChange={(event) => setValue(field.name, event.target.value)}
-                  >
-                    {field.allowEmpty && <option value="">— None —</option>}
-                    {!field.allowEmpty && !field.options?.length && <option value="">No options yet</option>}
-                    {field.options?.map((option) => (
-                      <option key={String(option.value)} value={String(option.value)}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                  <>
+                    <select
+                      id={`field-${field.name}`}
+                      className="select"
+                      value={customMode ? '__custom__' : value === null || value === undefined ? '' : String(value)}
+                      onChange={(event) => {
+                        const next = event.target.value
+                        if (next === '__custom__') {
+                          setCustomFields((current) => ({ ...current, [field.name]: true }))
+                          setValue(field.name, '')
+                        } else {
+                          setCustomFields((current) => ({ ...current, [field.name]: false }))
+                          setValue(field.name, next)
+                        }
+                      }}
+                    >
+                      {field.allowEmpty && <option value="">— None —</option>}
+                      {!field.allowEmpty && !optionList.length && !field.allowCustom && <option value="">No options yet</option>}
+                      {optionList.map((option) => (
+                        <option key={String(option.value)} value={String(option.value)}>
+                          {option.label}
+                        </option>
+                      ))}
+                      {field.allowCustom && <option value="__custom__">＋ Add your own…</option>}
+                    </select>
+                    {customMode && (
+                      <input
+                        id={`field-${field.name}-custom`}
+                        className="input mt-2"
+                        value={value === null || value === undefined ? '' : String(value)}
+                        onChange={(event) => setValue(field.name, event.target.value)}
+                        placeholder={`Type your own ${field.label.toLowerCase()}…`}
+                        aria-label={`Custom ${field.label.toLowerCase()}`}
+                        maxLength={field.maxLength ?? 80}
+                        autoFocus
+                      />
+                    )}
+                  </>
                 ) : field.type === 'multiselect' ? (
-                  <div className="grid max-h-44 gap-2 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-black/25 p-3 sm:grid-cols-2">
+                  <div className="grid max-h-44 gap-2 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--rule-strong)] bg-[var(--paper-2)] p-3 sm:grid-cols-2">
                     {field.options?.length ? (
                       field.options.map((option) => {
                         const selected = Array.isArray(value) && (value as unknown[]).some((item) => String(item) === String(option.value))
@@ -226,6 +261,7 @@ export function EntityForm({
                     min={field.min}
                     max={field.max}
                     step={field.step}
+                    maxLength={field.maxLength}
                     value={value === null || value === undefined ? '' : String(value)}
                     onChange={(event) => setValue(field.name, event.target.value)}
                   />

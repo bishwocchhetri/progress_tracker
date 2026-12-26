@@ -56,10 +56,15 @@ export function Achievements() {
     return { achievements, summary }
   }, [])
 
+  const achievements = data?.achievements || []
+  const summary = data?.summary
+  const presentCategories = Array.from(new Set(achievements.map((a) => a.category)))
+  const categoryOptions = Array.from(new Set([...categories, ...presentCategories])).map((category) => ({ label: category, value: category }))
+
   const fields: FieldDef[] = [
     { name: 'title', label: 'Achievement title', type: 'text', required: true, full: true, placeholder: 'e.g. Completed OWASP Top 10 labs' },
     { name: 'description', label: 'Description', type: 'textarea', rows: 2 },
-    { name: 'category', label: 'Category', type: 'select', required: true, options: categories.map((c) => ({ label: c, value: c })) },
+    { name: 'category', label: 'Category', type: 'select', required: true, allowCustom: true, maxLength: 80, options: categoryOptions, help: 'Pick a category or choose “Add your own…” to create a custom one.' },
     { name: 'achieved_on', label: 'Achievement date', type: 'date', required: true },
     { name: 'badge', label: 'Badge icon', type: 'select', options: badgeOptions },
     { name: 'xp', label: 'XP value', type: 'number', required: true, min: 0, max: 10000, step: 1, help: 'XP is added only when the achievement is verified.' },
@@ -67,8 +72,6 @@ export function Achievements() {
     { name: 'verified', label: 'Verified', type: 'checkbox', full: true, help: 'Only verified achievements add XP. Manual achievements start unverified until you check the evidence.' },
   ]
 
-  const achievements = data?.achievements || []
-  const summary = data?.summary
   const filtered = useMemo(
     () =>
       achievements.filter((item) => {
@@ -79,7 +82,6 @@ export function Achievements() {
       }),
     [achievements, categoryFilter, verifiedFilter],
   )
-  const presentCategories = Array.from(new Set(achievements.map((a) => a.category)))
   const gamification = user?.gamification_enabled && (summary?.gamification_enabled ?? true)
 
   const save = async (values: Record<string, unknown>) => {

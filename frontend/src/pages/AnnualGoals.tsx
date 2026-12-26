@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Award, ChevronLeft, ChevronRight, FolderKanban, Plus, Target, TrendingUp, Trophy } from 'lucide-react'
 
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import { formatCurrency, formatDate, formatMonth, formatPercent } from '../lib/format'
 import { useFetch } from '../lib/hooks'
@@ -17,8 +18,10 @@ interface AnnualBundle {
 }
 
 export function AnnualGoals() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const { success, error: toastError } = useToast()
+  const currency = user?.currency
   const [year, setYear] = useState(new Date().getFullYear())
   const [goalModal, setGoalModal] = useState<{ open: boolean; editing: Goal | null }>({ open: false, editing: null })
   const [rescheduleGoal, setRescheduleGoal] = useState<Goal | null>(null)
@@ -105,7 +108,7 @@ export function AnnualGoals() {
             <StatCard label="Yearly achievement rate" value={formatPercent(annual.goal_stats.achievement_rate)} hint={`${annual.goal_stats.achieved} achieved · ${annual.goal_stats.missed} missed · ${annual.goal_stats.total} yearly goals`} icon={<Target size={19} />} tone="teal" progress={annual.goal_stats.achievement_rate ?? 0} />
             <StatCard label="Study hours in year" value={`${annual.study_hours}h`} hint={`${annual.tasks_completed} daily tasks completed`} icon={<TrendingUp size={19} />} tone="accent" />
             <StatCard label="Assessments passed" value={annual.assessments_passed} hint={`${annual.projects_delivered} projects delivered · ${annual.achievements_count} achievements`} icon={<FolderKanban size={19} />} tone="violet" />
-            <StatCard label="Net savings in year" value={formatCurrency(annual.finance.savings)} hint={`Income ${formatCurrency(annual.finance.income)} · Expenses ${formatCurrency(annual.finance.expenses)}`} icon={<Award size={19} />} tone={annual.finance.savings >= 0 ? 'green' : 'rose'} />
+            <StatCard label="Net savings in year" value={formatCurrency(annual.finance.savings, currency)} hint={`Income ${formatCurrency(annual.finance.income, currency)} · Expenses ${formatCurrency(annual.finance.expenses, currency)}`} icon={<Award size={19} />} tone={annual.finance.savings >= 0 ? 'green' : 'rose'} />
           </div>
 
           <section>
@@ -135,7 +138,7 @@ export function AnnualGoals() {
           </div>
 
           <ChartFrame title="Income, expenses and savings by month" subtitle={`Finance records in ${year}.`}>
-            <FinanceComposedChart data={annual.monthly} height={300} />
+            <FinanceComposedChart data={annual.monthly} height={300} currency={currency} />
           </ChartFrame>
 
           <Card padded={false}>
@@ -162,9 +165,9 @@ export function AnnualGoals() {
                       <td>{row.study_hours}h</td>
                       <td>{row.tasks_completed}</td>
                       <td>{row.goals_achieved}</td>
-                      <td className="text-emerald-300">{formatCurrency(row.income)}</td>
-                      <td className="text-rose-300">{formatCurrency(row.expenses)}</td>
-                      <td className={row.savings >= 0 ? 'font-semibold text-soft' : 'font-semibold text-rose-300'}>{formatCurrency(row.savings)}</td>
+                      <td className="text-emerald-300">{formatCurrency(row.income, currency)}</td>
+                      <td className="text-rose-300">{formatCurrency(row.expenses, currency)}</td>
+                      <td className={row.savings >= 0 ? 'font-semibold text-soft' : 'font-semibold text-rose-300'}>{formatCurrency(row.savings, currency)}</td>
                     </tr>
                   ))}
                 </tbody>

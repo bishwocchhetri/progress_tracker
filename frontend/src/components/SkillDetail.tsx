@@ -219,9 +219,17 @@ function ResourcesTab({ skill, busy, run }: { skill: SkillDetailType; busy: bool
       <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_1fr_140px_auto]">
         <input className="input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Resource title" />
         <input className="input" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://…" />
-        <select className="select" value={resourceType} onChange={(event) => setResourceType(event.target.value)}>
-          {['article', 'documentation', 'video', 'course', 'book', 'lab', 'other'].map((type) => <option key={type} value={type}>{type}</option>)}
-        </select>
+        <input
+          className="input"
+          list="resource-type-suggestions"
+          value={resourceType}
+          onChange={(event) => setResourceType(event.target.value)}
+          placeholder="Type (e.g. article)"
+          aria-label="Resource type"
+        />
+        <datalist id="resource-type-suggestions">
+          {['article', 'documentation', 'video', 'course', 'book', 'lab', 'notes', 'dataset', 'other'].map((type) => <option key={type} value={type} />)}
+        </datalist>
         <Button type="submit" variant="primary" loading={busy} icon={<Plus size={15} />}>Add</Button>
       </form>
       {skill.resources.length === 0 ? (

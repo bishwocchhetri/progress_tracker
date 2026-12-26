@@ -59,7 +59,7 @@ class User(TimestampMixin, Base):
             "milestones": True,
         },
     )
-    currency = Column(String(3), nullable=False, default="INR")
+    currency = Column(String(3), nullable=False, default="NPR")
     demo_data_loaded = Column(Boolean, nullable=False, default=False)
 
     __table_args__ = (CheckConstraint("daily_study_hours > 0 AND daily_study_hours <= 24", name="daily_hours_range"),)

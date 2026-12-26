@@ -2,7 +2,7 @@
 
 *Personal Progress OS — LEARN. BUILD. PRACTISE. IMPROVE.*
 
-A full-stack personal progress workspace for goals, daily study, learning tracks, assessments, projects, achievements, finance (INR), reviews, analytics and personal development. Every number is calculated from records you save. The app never invents progress or financial data. Sample data is optional, clearly labelled, and removable.
+A full-stack personal progress workspace for goals, daily study, learning tracks, assessments, projects, achievements, finance (NPR / USD), reviews, analytics and personal development. Every number is calculated from records you save. The app never invents progress or financial data. Sample data is optional, clearly labelled, and removable. Every list you might want to make your own — achievement, habit, milestone and goal categories, assessment types, finance categories, resource types — lets you add a custom option instead of forcing a fixed choice.
 
 > **Academic Edition:** the interface follows a *Scholarly Paper* design concept — warm archival paper, deep ink typography, Oxford navy accents, numbered navigation and hairline rules — designed for clarity, accessibility and presentation in a Master's thesis or portfolio review.
 
@@ -21,7 +21,7 @@ A full-stack personal progress workspace for goals, daily study, learning tracks
 | Assessments | Labs, coding tests, SQL exercises and other editable assessment types, max marks, score, pass mark, percentage, pass/fail, time taken, mistakes, skill/project links. |
 | Projects | Projects with technologies, GitHub/docs/evidence links, milestones, project tasks, linked skills, real completion from milestones → tasks → manual fallback, automatic completion correction. |
 | Achievements | Automatic verified achievements from real outcomes, manual achievements (unverified until verified), optional gamification with XP only for verified completed activities. |
-| Finance (INR) | Real income/expense transactions, editable categories, monthly budgets, financial goals, net savings, savings rate, net worth, education/certification/freelancing metrics, 12-month chart, category breakdown. |
+| Finance (NPR / USD) | Real income/expense transactions, editable categories (add a new one inline while recording a transaction or budget), monthly budgets, financial goals with custom goal types, net savings, savings rate, net worth, education/certification/freelancing metrics, 12-month chart, category breakdown. Switch between Nepalese Rupees (NPR) and US Dollars (USD) in Settings; dashboards, charts and exports follow the chosen currency. Demo amounts scale sensibly for USD workspaces. |
 | Reviews & Analytics | Weekly, monthly and annual reviews, date-range analytics, study hours, track comparison, goal completion, assessment average, savings rate, daily/monthly series, CSV export. |
 | Personal Development | Reading list, habits with daily check-ins and streaks, personal milestones, module visibility settings. |
 | Settings | Study schedule (daily hours and planned study days), module toggles, gamification toggle, demo data load/clear, CSV exports. |
@@ -40,6 +40,13 @@ The Academic Edition replaces decorative motion with a quiet, typographic system
 | **Evidence-led layout** | Dashboard reads as a daily ledger: a masthead, four primary measures, one ruled row of secondary measures, then focused study, timer and record sections. |
 | **Restrained colour** | Oxford navy for primary actions and data, archival green, ochre and burgundy for semantic states; all chart series use the same muted academic palette. |
 | **Reduced motion** | Only brief opacity/transition changes remain; `prefers-reduced-motion` is respected. |
+
+### 1.2 Currency and custom entries
+
+Two principles keep the workspace personal rather than prescriptive:
+
+- **NPR and USD only.** A new account uses Nepalese Rupees (`NPR`) by default; switch to US Dollars (`USD`) in **Settings → Currency**. Every finance metric, chart axis, tooltip, transaction form and goal amount follows the selected currency, using `en-IN` digit grouping for NPR and `en-US` for USD. Existing records are shown as entered (no hidden conversion), and demo finance data scales to a realistic USD range when seeded into a USD workspace. Existing `INR` accounts are migrated to `NPR` by migration `c7a2e4f19b30`.
+- **Add your own everywhere a list is offered.** Categories for achievements, habits, personal milestones and financial goals accept a custom value from the same select ("＋ Add your own…"). Assessment types, finance categories (including directly from the transaction and budget forms), resource types and learning tracks are user-managed. Only workflow states (priority, task status, goal level, income/expense, book status) stay fixed because calculation rules depend on them.
 
 ---
 
@@ -60,7 +67,7 @@ The Academic Edition replaces decorative motion with a quiet, typographic system
 │  app/models.py     25 SQLAlchemy models (+ project_skills link table)│
 │  app/schemas.py    Pydantic request/response models                   │
 │  app/core/config.py  environment settings (.env)                     │
-│  Alembic           initial migration f385db4f416c                     │
+│  Alembic           f385db4f416c initial → c7a2e4f19b30 currency        │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ SQLAlchemy 2 + psycopg 3
 ┌───────────────────────────────▼──────────────────────────────────────┐
@@ -89,7 +96,7 @@ The Academic Edition replaces decorative motion with a quiet, typographic system
 ```text
 personal-progress-os/
 ├── backend/
-│   ├── alembic/                  # Alembic environment + initial migration
+│   ├── alembic/                  # Alembic environment + migrations
 │   ├── app/
 │   │   ├── api/                  # auth, planning, learning, projects,
 │   │   │                         # achievements, finance, life, insights
@@ -155,16 +162,17 @@ The complete application is implemented, not a partial phase.
 - [x] Phase 2 — Goal hierarchy, daily planner, study sessions, missed targets
 - [x] Phase 3 — Learning tracks, skills, topics, resources, revisions, assessments
 - [x] Phase 4 — Projects, milestones, project tasks, achievements, XP
-- [x] Phase 5 — Finance (INR), budgets, financial goals, reviews, personal development
+- [x] Phase 5 — Finance (NPR / USD), budgets, financial goals, reviews, personal development
 - [x] Phase 6 — Dashboard, analytics, CSV exports, demo data, settings, responsive UI
 - [x] Phase 7 — Automated backend tests, documentation, Docker, deployment files
 
 Verification performed for this release:
 
-- Backend tests against PostgreSQL: **13 passed** (auth, defaults, goals/statuses, planner math, learning/assessments, projects/achievements, finance, habits/books/reviews, missed targets, user isolation, demo data/analytics/export/clear, settings/custom track).
+- Backend tests against PostgreSQL: **15 passed** (auth, defaults, goals/statuses, planner math, learning/assessments, projects/achievements, finance, habits/books/reviews, missed targets, user isolation, demo data/analytics/export/clear, settings/custom track, currency validation and USD demo scaling, custom categories/goal types).
 - Frontend TypeScript check: passed.
 - Frontend production build (`tsc --noEmit && vite build`): passed.
-- Live browser smoke check: register → login → load demo data → all 15 main routes plus a track page loaded with no console or network errors; add-task → complete flow and add-transaction flow worked; desktop and mobile layouts checked.
+- Alembic migration check: upgraded a database at `f385db4f416c` to `c7a2e4f19b30`; existing `INR` users became `NPR`, `USD` users were unchanged, and the column default is `NPR`.
+- Browser smoke check on the built app: register → load demo data → all 15 main routes plus a track page loaded with no console errors; switching currency NPR ↔ USD relabels Finance and Analytics figures and chart axes; custom transaction category, custom budget category (auto-created finance category), custom achievement category and custom habit category all saved and rendered.
 - Not run on the build VM: Docker image build/run (no Docker binary available there). Docker files follow the same commands verified locally.
 
 ---
@@ -283,11 +291,14 @@ npm run dev
 
 ## 5. Database migrations
 
-Alembic reads `DATABASE_URL` from `backend/.env` (via `app.core.config.Settings`) and overrides `sqlalchemy.url` at runtime. The initial migration is:
+Alembic reads `DATABASE_URL` from `backend/.env` (via `app.core.config.Settings`) and overrides `sqlalchemy.url` at runtime. The migration history is:
 
 ```text
-backend/alembic/versions/f385db4f416c_initial_schema.py
+backend/alembic/versions/f385db4f416c_initial_schema.py     # 25 tables + association table
+backend/alembic/versions/c7a2e4f19b30_currency_npr_usd.py   # INR -> NPR, default NPR
 ```
+
+The second migration updates existing accounts that stored `INR` to `NPR` and sets `NPR` as the database default for new users. It runs automatically on deploy (`alembic upgrade head`).
 
 Run from `backend/` with the virtual environment active:
 
@@ -331,7 +342,7 @@ pytest
 Expected result:
 
 ```text
-13 passed
+15 passed
 ```
 
 What the tests cover in `backend/tests/test_api.py`:
@@ -349,6 +360,8 @@ What the tests cover in `backend/tests/test_api.py`:
 11. Cross-user isolation
 12. Demo seed, dashboards, analytics, CSV exports and demo clear
 13. Settings and custom track/skill workflow
+14. Currency preference validation (`NPR`/`USD` only, case-normalized) and USD demo-data scaling
+15. Custom finance categories, budget categories and financial goal types
 
 ### Frontend checks
 

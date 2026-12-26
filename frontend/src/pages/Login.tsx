@@ -26,7 +26,7 @@ const features = [
   { icon: GraduationCap, title: 'Theory and practice', text: 'Mastery of explanation and independent application measured separately.' },
   { icon: ClipboardCheck, title: 'Practical assessments', text: 'Labs, coding tests and SQL exercises with pass marks.' },
   { icon: FolderKanban, title: 'Projects and evidence', text: 'Milestones, tasks, GitHub links and documentation.' },
-  { icon: Wallet, title: 'Finance in INR', text: 'Income, expenses, budgets, savings and net worth.' },
+  { icon: Wallet, title: 'Finance in NPR & USD', text: 'Income, expenses, budgets, savings and net worth in Nepalese Rupees or US Dollars — with your own categories.' },
   { icon: BarChart3, title: 'Analytics from records', text: 'Study hours, track progress, targets and savings trends.' },
 ]
 

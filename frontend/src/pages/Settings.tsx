@@ -4,6 +4,7 @@ import { AlertTriangle, Check, Database, Download, LogOut, Rocket, Save, Setting
 
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { CURRENCY_OPTIONS, currencyName, normalizeCurrency } from '../lib/format'
 import { useToast } from '../lib/toast'
 import type { User } from '../lib/types'
 import { Badge, Button, Card, ConfirmDialog, Notice, PageHeader, SectionHeading } from '../components/ui'
@@ -62,6 +63,7 @@ export function SettingsPage() {
     daily_study_hours: 4,
     planned_study_days: [0, 1, 2, 3, 4, 5, 6] as number[],
     gamification_enabled: true,
+    currency: normalizeCurrency(user?.currency),
     modules: { ...defaultModules } as Record<string, boolean>,
   })
   const [saving, setSaving] = useState(false)
@@ -77,6 +79,7 @@ export function SettingsPage() {
         daily_study_hours: user.daily_study_hours,
         planned_study_days: user.planned_study_days,
         gamification_enabled: user.gamification_enabled,
+        currency: normalizeCurrency(user.currency),
         modules: { ...defaultModules, ...(user.modules || {}) },
       })
     }
@@ -109,6 +112,7 @@ export function SettingsPage() {
         daily_study_hours: Number(form.daily_study_hours),
         planned_study_days: form.planned_study_days,
         gamification_enabled: form.gamification_enabled,
+        currency: form.currency,
         modules: form.modules,
       })
       setUser(updated)
@@ -181,12 +185,20 @@ export function SettingsPage() {
                 <input id="settings-email" className="input opacity-70" value={user?.email || ''} readOnly />
               </div>
               <div>
-                <label className="label">Currency</label>
-                <div className="flex items-center justify-between rounded-xl border border-[var(--border-strong)] bg-black/25 px-3.5 py-2.5">
-                  <span className="text-sm font-semibold">INR — Indian Rupee (₹)</span>
-                  <Badge tone="neutral">Fixed</Badge>
-                </div>
-                <p className="mt-1 text-[11px] leading-snug text-[var(--faint)]">Finance records and metrics use INR. Changing the symbol alone would mislead totals, so it is kept fixed.</p>
+                <label className="label" htmlFor="settings-currency">Currency</label>
+                <select
+                  id="settings-currency"
+                  className="select"
+                  value={form.currency}
+                  onChange={(event) => setForm((current) => ({ ...current, currency: normalizeCurrency(event.target.value) }))}
+                >
+                  {CURRENCY_OPTIONS.map((option) => (
+                    <option key={option.code} value={option.code}>{option.label}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] leading-snug text-[var(--faint)]">
+                  Finance records, dashboards and charts display in {currencyName(form.currency)} ({form.currency}). Amounts are shown as entered — switching currency does not convert old records.
+                </p>
               </div>
             </div>
           </Card>

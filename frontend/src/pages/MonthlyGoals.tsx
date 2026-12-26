@@ -166,7 +166,7 @@ export function MonthlyGoals() {
               </div>
 
               <ChartFrame title="Financial performance — last 6 months" subtitle="Income, expenses and savings from your finance records.">
-                <FinanceComposedChart data={monthly.comparison} height={280} />
+                <FinanceComposedChart data={monthly.comparison} height={280} currency={user?.currency} />
               </ChartFrame>
 
               <div className="grid gap-5 lg:grid-cols-2">
