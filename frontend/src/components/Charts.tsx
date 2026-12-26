@@ -62,6 +62,20 @@ const axisProps = {
 
 const GRID_STROKE = '#e5e1d7'
 
+/** Compact money ticks for chart axes: `NPR 22k`, `$ 2.4k`, `$ 500`. */
+export function moneyAxisTick(currency?: string | null) {
+  const symbol = currencySymbol(currency)
+  return (value: number) => {
+    const n = Number(value) || 0
+    if (Math.abs(n) >= 1000) {
+      const k = n / 1000
+      const rounded = Math.abs(k) >= 100 ? Math.round(k) : Math.round(k * 10) / 10
+      return `${symbol} ${rounded}k`
+    }
+    return `${symbol} ${Math.round(n)}`
+  }
+}
+
 export interface SeriesDef {
   key: string
   name: string
@@ -157,6 +171,9 @@ export function BarSeriesChart({
   series,
   height = 260,
   xFormatter,
+  yTickFormatter,
+  yWidth,
+  valueFormatter,
   stacked = false,
   horizontal = false,
 }: {
@@ -165,16 +182,23 @@ export function BarSeriesChart({
   series: SeriesDef[]
   height?: number
   xFormatter?: (value: string) => string
+  /** Formats the numeric Y axis (for example compact currency ticks). */
+  yTickFormatter?: (value: number) => string
+  /** Y-axis gutter width; defaults to 68 when yTickFormatter is set, otherwise 46. */
+  yWidth?: number
+  /** Formats values inside tooltips. */
+  valueFormatter?: (value: number) => string
   stacked?: boolean
   horizontal?: boolean
 }) {
+  const formattedY = Boolean(yTickFormatter)
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
         <BarChart
           data={data}
           layout={horizontal ? 'vertical' : 'horizontal'}
-          margin={{ top: 6, right: 14, left: horizontal ? 8 : -18, bottom: 0 }}
+          margin={{ top: 6, right: 14, left: horizontal ? 8 : formattedY ? -4 : -18, bottom: 0 }}
           barCategoryGap="24%"
         >
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={horizontal} horizontal={!horizontal} />
@@ -186,10 +210,10 @@ export function BarSeriesChart({
           ) : (
             <>
               <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormatter} minTickGap={16} />
-              <YAxis {...axisProps} width={46} />
+              <YAxis {...axisProps} width={yWidth ?? (formattedY ? 68 : 46)} tickFormatter={yTickFormatter} />
             </>
           )}
-          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} cursor={{ fill: 'rgba(30,61,90,0.045)' }} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} formatter={valueFormatter ? (value) => valueFormatter(Number(value)) : undefined} cursor={{ fill: 'rgba(30,61,90,0.045)' }} />
           {series.length > 1 && <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />}
           {series.map((s) => (
             <Bar
@@ -214,6 +238,9 @@ export function LineSeriesChart({
   series,
   height = 260,
   xFormatter,
+  yTickFormatter,
+  yWidth,
+  valueFormatter,
   referenceY,
   dualAxis = false,
 }: {
@@ -222,18 +249,25 @@ export function LineSeriesChart({
   series: SeriesDef[]
   height?: number
   xFormatter?: (value: string) => string
+  /** Formats the left numeric Y axis (for example compact currency ticks). */
+  yTickFormatter?: (value: number) => string
+  /** Left Y-axis gutter width; defaults to 68 when yTickFormatter is set, otherwise 46. */
+  yWidth?: number
+  /** Formats values inside tooltips. */
+  valueFormatter?: (value: number) => string
   referenceY?: number
   dualAxis?: boolean
 }) {
+  const formattedY = Boolean(yTickFormatter)
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 6, right: dualAxis ? 4 : 14, left: -18, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 6, right: dualAxis ? 4 : 14, left: formattedY ? -4 : -18, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey={xKey} {...axisProps} tickFormatter={xFormatter} minTickGap={24} />
-          <YAxis yAxisId="left" {...axisProps} width={46} />
+          <YAxis yAxisId="left" {...axisProps} width={yWidth ?? (formattedY ? 68 : 46)} tickFormatter={yTickFormatter} />
           {dualAxis && <YAxis yAxisId="right" orientation="right" {...axisProps} width={44} />}
-          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} />
+          <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} labelFormatter={xFormatter ? (value) => xFormatter(String(value)) : undefined} formatter={valueFormatter ? (value) => valueFormatter(Number(value)) : undefined} />
           {series.length > 1 && <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />}
           {referenceY !== undefined && <ReferenceLine y={referenceY} stroke="#94651b" strokeDasharray="4 4" yAxisId="left" />}
           {series.map((s) => (
@@ -266,14 +300,13 @@ export function FinanceComposedChart({
   currency?: string
 }) {
   const formatted = data.map((row) => ({ ...row, label: row.month.slice(2) }))
-  const symbol = currencySymbol(currency)
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer>
         <ComposedChart data={formatted} margin={{ top: 6, right: 6, left: -6, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
           <XAxis dataKey="label" {...axisProps} minTickGap={12} />
-          <YAxis {...axisProps} width={72} tickFormatter={(value) => `${symbol} ${Math.round(Number(value) / 1000)}k`} />
+          <YAxis {...axisProps} width={72} tickFormatter={moneyAxisTick(currency)} />
           <Tooltip contentStyle={tooltipStyle} labelStyle={labelStyle} itemStyle={itemStyle} formatter={(value) => formatCurrency(Number(value), currency)} />
           <Legend formatter={legendFormatter} iconType="circle" iconSize={8} />
           <Bar dataKey="income" name="Income" fill="#2d6a5e" radius={[2, 2, 0, 0]} maxBarSize={28} />

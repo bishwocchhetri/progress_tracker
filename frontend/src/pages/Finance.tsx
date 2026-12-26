@@ -7,7 +7,7 @@ import { useToast } from '../lib/toast'
 import { formatCurrency, formatDate, formatMonth, formatPercent, monthEndISO, normalizeCurrency, statusLabel, todayISO } from '../lib/format'
 import { useFetch } from '../lib/hooks'
 import type { Budget, FinanceCategory, FinanceSummary, FinancialGoal, Transaction } from '../lib/types'
-import { BarSeriesChart, ChartFrame, DonutChart, LineSeriesChart } from '../components/Charts'
+import { BarSeriesChart, ChartFrame, DonutChart, LineSeriesChart, moneyAxisTick } from '../components/Charts'
 import { EntityForm, type FieldDef } from '../components/EntityForm'
 import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, LoadingState, Modal, PageHeader, ProgressBar, SectionHeading, StatCard, Tabs } from '../components/ui'
 
@@ -221,14 +221,14 @@ export function Finance() {
               <div className="grid gap-5 lg:grid-cols-2">
                 <ChartFrame title="Income vs expenses" subtitle="Last 12 months up to the selected month.">
                   {series.some((row) => row.income || row.expenses) ? (
-                    <BarSeriesChart data={series} xKey="label" series={[{ key: 'income', name: 'Income', color: '#22c7b8' }, { key: 'expenses', name: 'Expenses', color: '#fb7185' }]} height={260} />
+                    <BarSeriesChart data={series} xKey="label" series={[{ key: 'income', name: 'Income', color: '#22c7b8' }, { key: 'expenses', name: 'Expenses', color: '#fb7185' }]} height={260} yTickFormatter={moneyAxisTick(currency)} yWidth={72} valueFormatter={(value) => formatCurrency(value, currency)} />
                   ) : (
                     <EmptyState title="No income or expense history yet" description="Add transactions across months to see this chart." />
                   )}
                 </ChartFrame>
                 <ChartFrame title="Savings trend" subtitle={`Net savings each month in ${currency}.`}>
                   {series.some((row) => row.income || row.expenses) ? (
-                    <LineSeriesChart data={series} xKey="label" series={[{ key: 'savings', name: 'Savings', color: '#6d7cff' }]} height={260} referenceY={0} />
+                    <LineSeriesChart data={series} xKey="label" series={[{ key: 'savings', name: 'Savings', color: '#6d7cff' }]} height={260} referenceY={0} yTickFormatter={moneyAxisTick(currency)} yWidth={72} valueFormatter={(value) => formatCurrency(value, currency)} />
                   ) : (
                     <EmptyState title="No savings trend yet" description="Savings = income − expenses for each month." />
                   )}

@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth'
 import { addDaysISO, formatCurrency, formatMonth, formatPercent, formatShortDate, todayISO } from '../lib/format'
 import { useFetch } from '../lib/hooks'
 import type { AnalyticsData } from '../lib/types'
-import { BarSeriesChart, ChartFrame, DonutChart, FinanceComposedChart, LineSeriesChart, TrendAreaChart } from '../components/Charts'
+import { BarSeriesChart, ChartFrame, DonutChart, FinanceComposedChart, LineSeriesChart, TrendAreaChart, moneyAxisTick } from '../components/Charts'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, ProgressBar, SectionHeading, StatCard } from '../components/ui'
 
 type Preset = '7' | '30' | '90' | 'year' | 'custom'
@@ -272,6 +272,9 @@ export function Analytics() {
                         xFormatter={formatMonth}
                         series={[{ key: 'income', name: 'Income', color: '#22c7b8' }, { key: 'expenses', name: 'Expenses', color: '#fb7185' }]}
                         height={220}
+                        yTickFormatter={moneyAxisTick(currency)}
+                        yWidth={72}
+                        valueFormatter={(value) => formatCurrency(value, currency)}
                       />
                     ) : (
                       <EmptyState title="No income or expense records" />
@@ -279,7 +282,7 @@ export function Analytics() {
                   </ChartFrame>
                   <ChartFrame title="Savings trend" subtitle="Net savings by month.">
                     {data.finance_monthly.length ? (
-                      <LineSeriesChart data={data.finance_monthly} xKey="month" xFormatter={formatMonth} series={[{ key: 'savings', name: 'Savings', color: '#6d7cff' }]} height={220} referenceY={0} />
+                      <LineSeriesChart data={data.finance_monthly} xKey="month" xFormatter={formatMonth} series={[{ key: 'savings', name: 'Savings', color: '#6d7cff' }]} height={220} referenceY={0} yTickFormatter={moneyAxisTick(currency)} yWidth={72} valueFormatter={(value) => formatCurrency(value, currency)} />
                     ) : (
                       <EmptyState title="No savings records" />
                     )}
